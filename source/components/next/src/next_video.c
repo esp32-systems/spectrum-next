@@ -10,7 +10,7 @@
 // *******************************************************************************************
 //
 //      The picture is 320 x 256, the ULA's 256 x 192 in the middle. 240 lines of it fill the display,
-//      each pixel 3 x 3. A line is made (next_layers.c) as 640 half pixels, as some modes have those.
+//      each pixel 3 x 3. A line is made (next_layers.c) as 320 pixels, or 640 halves if anything in it has those.
 //
 //      It is drawn as the beam gets there : anything about to change what is seen calls NXVideoSync()
 //      first, which queues a part of a line up to now, with a copy of the registers and of the bytes
@@ -41,7 +41,8 @@ static bool drawing = false;                                                    
 static bool redraw = true,redrawFrame = false;
 
 static uint32_t rgb[512];                                                           // As the display has them, $RRGGBB
-static uint16_t half[WIDTH * 2] __attribute__((aligned(4)));                        // The line : 9 bit colours
+static uint16_t pixels[WIDTH * 2] __attribute__((aligned(4)));                      // The line : 9 bit colours
+static int halves = 0;                                                              // 1 if it is in halves
 
 void NXRedrawAll(void) { redraw = true; }
 
@@ -60,48 +61,78 @@ bool NXGetWide(void) { return wide; }
 void NXSetWide(bool on) { wide = on;NXRedrawAll(); }
 
 /**
- * @brief      Put the line on the display, if it has changed.
+ * @brief      Put the line on the display's row : 960 of its pixels, 3 bytes each.
+ *
+ * @param      p     Where, a multiple of 4
+ */
+static void KEEPINRAM(_Convert)(uint8_t *p) {
+    uint32_t *w = (uint32_t *)p;
+    if (halves) {                                                                   // Two halves are three : the middle is both
+        for (int i = 0;i < WIDTH * 2;i += 8,w += 9) {
+            uint32_t out[12];                                                       // 4 pixels, 12 of the display's
+            for (int n = 0;n < 4;n++) {
+                const uint32_t a = rgb[pixels[i + n * 2]],b = rgb[pixels[i + n * 2 + 1]];
+                out[n * 3] = a;out[n * 3 + 2] = b;
+                out[n * 3 + 1] = (a == b) ? a : ((a & 0xFEFEFE) >> 1) + ((b & 0xFEFEFE) >> 1);
+            }
+            for (int n = 0;n < 3;n++) {
+                const uint32_t *o = out + n * 4;
+                w[n * 3] = o[0] | (o[1] << 24);w[n * 3 + 1] = (o[1] >> 8) | (o[2] << 16);w[n * 3 + 2] = (o[2] >> 16) | (o[3] << 8);
+            }
+        }
+        return;
+    }
+    for (int i = 0;i < WIDTH;i += 4,w += 9) {                                       // 4 pixels, each three times
+        const uint32_t a = rgb[pixels[i]],b = rgb[pixels[i + 1]],c = rgb[pixels[i + 2]],d = rgb[pixels[i + 3]];
+        w[0] = a | (a << 24);w[1] = (a >> 8) | (a << 16);w[2] = (a >> 16) | (b << 8);
+        w[3] = b | (b << 24);w[4] = (b >> 8) | (c << 16);w[5] = (c >> 16) | (c << 8);
+        w[6] = c | (d << 24);w[7] = (d >> 8) | (d << 16);w[8] = (d >> 16) | (d << 8);
+    }
+}
+
+/**
+ * @brief      Show the line, if it is not what is already there.
+ *
+ * @param[in]  line    Which, of the display's 240
+ * @param[in]  always  Even if it's the same
  */
 static void KEEPINRAM(_ShowLine)(int line,bool always) {
     static uint32_t shown[SHOWN];                                                   // A hash of each
     if (line < 0 || line >= SHOWN) return;
-    const uint32_t *w = (const uint32_t *)half;
-    uint32_t h1 = 2166136261u,h2 = 0x811C9DC5u ^ 0x5A5A;                            // In two halves, so the multiplies overlap
-    for (int i = 0;i < WIDTH;i += 2) {
+    const uint32_t *w = (const uint32_t *)pixels;
+    uint32_t h1 = 2166136261u + halves,h2 = 0x811C9DC5u ^ 0x5A5A;                   // In two halves, so the multiplies overlap
+    for (int i = 0;i < (WIDTH / 2) << halves;i += 2) {
         h1 = (h1 ^ w[i]) * 16777619u;h1 ^= h1 >> 15;
         h2 = (h2 ^ w[i + 1]) * 16777619u;h2 ^= h2 >> 15;
     }
     const uint32_t hash = (h1 ^ (h2 * 0x9E3779B1u)) | 1;
     if (!always && shown[line] == hash) return;
     shown[line] = hash;
-    uint8_t *buffer = DSPRowBuffer(),*p = buffer + (DSP_WIDTH - WIDTH * 3) / 2 * DSP_BYTES_PER_PIXEL;
+    uint8_t *buffer = DSPRowBuffer();
+    const int edge = wide ? 0 : (DSP_WIDTH - WIDTH * 3) / 2 * DSP_BYTES_PER_PIXEL;  // (DSPRowOutput makes the edges black.)
     if (wide) {                                                                     // Each half is two
-        p = buffer;
+        uint8_t *p = buffer;
         for (int i = 0;i < WIDTH * 2;i++,p += 6) {
-            const uint32_t c = rgb[half[i]];
+            const uint32_t c = rgb[pixels[halves ? i : i >> 1]];
             p[0] = p[3] = c;p[1] = p[4] = c >> 8;p[2] = p[5] = c >> 16;
         }
-        DSPRowOutput(buffer,0,DSP_STRIDE,line * 3,3);
-        return;
-    }
-    memset(buffer,0,DSP_STRIDE);
-    for (int i = 0;i < WIDTH * 2;i += 2) {                                          // Two halves are three : the middle is both
-        const uint32_t a = rgb[half[i]],b = rgb[half[i + 1]];
-        const uint32_t middle = (a == b) ? a : ((a & 0xFEFEFE) >> 1) + ((b & 0xFEFEFE) >> 1);
-        p[0] = a;p[1] = a >> 8;p[2] = a >> 16;
-        p[3] = middle;p[4] = middle >> 8;p[5] = middle >> 16;
-        p[6] = b;p[7] = b >> 8;p[8] = b >> 16;
-        p += 9;
-    }
-    DSPRowOutput(buffer,0,DSP_STRIDE,line * 3,3);
+    } else _Convert(buffer + edge);
+    DSPRowOutput(buffer,edge,DSP_STRIDE - edge * 2,line * 3,3);
 }
 
 /**
- * @brief      Do a job from the queue.
+ * @brief      Do a job from the queue. A line is made of halves from the first part that needs them.
  */
 static void KEEPINRAM(_Do)(const VIDEOJOB *j) {
     if (!j->draw) return;
-    if (j->to > j->from) NXDrawPart(j,half);
+    if (j->from == 0) halves = 0;
+    if (j->to > j->from) {
+        if (!halves && NXDrawNeedsHalves(j)) {
+            halves = 1;
+            for (int x = j->from - 1;x >= 0;x--) pixels[x * 2] = pixels[x * 2 + 1] = pixels[x];
+        }
+        NXDrawPart(j,pixels,halves);
+    }
     if (j->last) _ShowLine(j->line - FIRST_SHOWN,j->redraw);
 }
 

@@ -58,6 +58,8 @@ typedef struct {
 } COMTASKTIME;
 
 int COMGetTaskTimes(COMTASKTIME *times,int max);
+void COMStartProfile(int core,int us);                                              // Where a core is, each so many microseconds
+int COMGetProfile(const uint32_t **where);                                          // The addresses so far (the board, 8192 at most)
 
 bool COMAppRunning(void);
 void COMAddUpdateFunction(COMUPDATEFUNCTION updateFunc);

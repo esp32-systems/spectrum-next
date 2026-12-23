@@ -19,6 +19,8 @@
 #define SEEN_US         (16000)                                                     // Faster than real, a frame is only
                                                                                     // drawn this often.
 
+#define LATE_US         (32000)                                                     // and this often when it is late
+
 static int speed = 1;                                                               // Times real speed, 0 for flat out
 static bool paused = false;
 static uint32_t framesLeft = 0;                                                     // Paused, but run these first.
@@ -91,7 +93,7 @@ bool KEEPINRAM(NXUpdate)(void) {
         if (now < due) return false;
         if (now - due > frameTime * 10) { _StartAgain();due = now; }                // Far too late : start again from here.
         draw = now - due < frameTime;                                               // A frame late : don't draw this one, but
-        if (now - lastDrawn >= 100000) draw = true;                                 // always show 10 a second.
+        if (now - lastDrawn >= LATE_US) draw = true;                                // always show some.
     }
     if (speed != 1) draw = now - lastDrawn >= SEEN_US;
     if (!NXVideoReady()) draw = false;                                              // The machine never waits for the picture

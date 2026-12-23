@@ -10,7 +10,8 @@
 // *******************************************************************************************
 //
 //      Each layer that is on makes a line of colours, then they are mixed. That is done in pixels if it
-//      can be, or half pixels if any layer has them. The rules are the FPGA's (layer2.vhd, tilemap.vhd,
+//      can be, or half pixels if any layer has them. next_paint.c does most lines, more quickly, and
+//      these the rest : blending, the stencil, and LoRes. The rules are the FPGA's (layer2.vhd, tilemap.vhd,
 //      lores.vhd, zxula.vhd, and the end of zxnext.vhd).
 //
 //      Layer 2 and the tilemap are read from memory as they are drawn, which on the board can be a few
@@ -24,23 +25,12 @@
 #include "esp_heap_caps.h"
 #endif
 
-//
-//      What the layers have for each pixel : 9 bits of colour, and these.
-//
-#define CLEAR           (0x8000)                                                    // Nothing here
-#define ON_TOP          (0x0400)                                                    // Layer 2's priority (the palette has it)
-#define IN_BORDER       (0x2000)                                                    // The ULA's
-#define BELOW           (0x4000)                                                    // The tilemap, under the ULA
-#define COLOUR          (0x01FF)
-
 #define WIDEST          (PICTURE_WIDTH * 2)
 
-static uint16_t *colours = NULL;                                                    // 8 palettes, as NextREG $43 numbers them
+uint16_t *nxColours = NULL;                                                         // 8 palettes, as NextREG $43 numbers them
 static uint16_t *ulaLine,*tileLine,*layer2Line,*spriteLine;                         // Being drawn
 static uint16_t spriteFor = 0xFFFF;                                                 // Which line's sprites are in the last
 static bool spritesThere = false;
-
-static inline int _Nine(int v) { return (v << 1) | ((v & 3) ? 1 : 0); }             // The rest is the OR of the blue bits
 
 /**
  * @brief      Get the memory it needs : on the chip, on the board.
@@ -55,8 +45,8 @@ bool NXLayersInitialise(void) {
     nxPatterns = heap_caps_calloc(1,0x4000,MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     #endif
     if (memory == NULL || nxPatterns == NULL) return false;
-    colours = (uint16_t *)memory;
-    ulaLine = colours + 8 * 256;tileLine = ulaLine + WIDEST;layer2Line = tileLine + WIDEST;spriteLine = layer2Line + WIDEST;
+    nxColours = (uint16_t *)memory;
+    ulaLine = nxColours + 8 * 256;tileLine = ulaLine + WIDEST;layer2Line = tileLine + WIDEST;spriteLine = layer2Line + WIDEST;
     return true;
 }
 
@@ -66,8 +56,12 @@ bool NXLayersInitialise(void) {
 void KEEPINRAM(NXDrawWrite)(uint32_t write) {
     const int where = (write >> 16) & 0x3FFF;
     switch (write >> 30) {
-        case WRITE_COLOUR: colours[where & 0x7FF] = write;break;
-        case WRITE_SPRITE: nxSprites[where >> 3][where & 7] = write;break;
+        case WRITE_COLOUR: {
+            const uint16_t old = nxColours[where & 0x7FF];
+            nxColours[where & 0x7FF] = write;NXPaintColour(where & 0x7FF,old);
+            break;
+        }
+        case WRITE_SPRITE: nxSprites[where >> 3][where & 7] = write;nxSpritesChanged = true;break;
         case WRITE_PATTERN: nxPatterns[where] = write;break;
     }
 }
@@ -86,7 +80,7 @@ void KEEPINRAM(NXDrawWrite)(uint32_t write) {
  * @param[in]  ink        It is set
  * @param[in]  border     It is in the border
  */
-static uint16_t KEEPINRAM(_ULAColour)(const VIDEOJOB *j,int attribute,bool ink,bool border) {
+uint16_t KEEPINRAM(NXULAColour)(const VIDEOJOB *j,int attribute,bool ink,bool border) {
     int entry;
     if (REG(0x43) & 1) {                                                            // ULANext
         const int format = REG(0x42);
@@ -99,7 +93,7 @@ static uint16_t KEEPINRAM(_ULAColour)(const VIDEOJOB *j,int attribute,bool ink,b
         if (REG(0x68) & 8) entry = 0xC0 | ((attribute & 0xC0) >> 2) | (((j->mode & 4) || !ink) ? 8 : 0) | colour;
         else entry = (ink ? 0 : 16) | ((attribute & 0x40) >> 3) | colour;
     }
-    const int colour = (entry < 0) ? _Nine(REG(0x4A)) : colours[((REG(0x43) & 2) ? 0x400 : 0) + entry] & COLOUR;
+    const int colour = (entry < 0) ? _Nine(REG(0x4A)) : nxColours[((REG(0x43) & 2) ? 0x400 : 0) + entry] & COLOUR;
     return colour | (((colour >> 1) == REG(0x14)) ? CLEAR : 0) | (border ? IN_BORDER : 0);
 }
 
@@ -111,7 +105,7 @@ static uint16_t KEEPINRAM(_ULAColour)(const VIDEOJOB *j,int attribute,bool ink,b
  */
 static void KEEPINRAM(_DrawULA)(const VIDEOJOB *j,int shift) {
     const int from = j->from << shift,to = j->to << shift,screenY = j->line - PICTURE_BORDER;
-    const uint16_t border = _ULAColour(j,j->border,false,true);
+    const uint16_t border = NXULAColour(j,j->border,false,true);
     if (screenY < 0 || screenY >= 192) {
         for (int x = from;x < to;x++) ulaLine[x] = border;
         return;
@@ -141,7 +135,7 @@ static void KEEPINRAM(_DrawULA)(const VIDEOJOB *j,int shift) {
         if (x == first) cached = -1;
         if (attribute != cached) {
             cached = attribute;
-            ink = _ULAColour(j,attribute,true,false);paper = _ULAColour(j,attribute,false,false);
+            ink = NXULAColour(j,attribute,true,false);paper = NXULAColour(j,attribute,false,false);
         }
         if (n > end - x) n = end - x;
         uint16_t *p = ulaLine + x;
@@ -171,7 +165,7 @@ static void KEEPINRAM(_DrawLoRes)(const VIDEOJOB *j,int shift) {
     if (to > PICTURE_BORDER + clip[1] + 1) to = PICTURE_BORDER + clip[1] + 1;
     int y = screenY + REG(0x33);
     if (y >= 192) y = (y + 64) & 255;
-    const uint16_t *palette = colours + ((REG(0x43) & 2) ? 0x400 : 0);
+    const uint16_t *palette = nxColours + ((REG(0x43) & 2) ? 0x400 : 0);
     const bool radastan = (control & 0x20) != 0,ulaPlus = (REG(0x68) & 8) && !(REG(0x43) & 1);
     const int offset = control & 15;
     int row = radastan ? ((((j->mode & 1) ^ ((control >> 4) & 1)) << 13) | ((y >> 1) << 6)) : (y >> 1) << 7;
@@ -199,7 +193,7 @@ static void KEEPINRAM(_DrawLayer2)(const VIDEOJOB *j,int shift) {
     const int from = j->from,to = j->to,resolution = (REG(0x70) >> 4) & 3;
     for (int x = from << shift;x < to << shift;x++) layer2Line[x] = CLEAR;
     const uint8_t *clip = j->clip[0];
-    const uint16_t *palette = colours + ((REG(0x43) & 4) ? 0x500 : 0x100);
+    const uint16_t *palette = nxColours + ((REG(0x43) & 4) ? 0x500 : 0x100);
     const int transparent = REG(0x14),offset = (REG(0x70) & 15) << 4;
     const int scrollX = REG(0x16) | ((REG(0x71) & 1) << 8),base = SRAM_PAGES + REG(0x12) * 0x4000;
     #define FETCH(a)    ({ int _a = base + (a);(_a < SRAM_SIZE) ? nx.sram[_a] : -1; })
@@ -270,7 +264,7 @@ static void KEEPINRAM(_DrawTilemap)(const VIDEOJOB *j,int shift) {
     const int width = wide ? 640 : 320,scale = wide ? 0 : shift;                    // (80 columns are only drawn in halves)
     const int y = (j->line + REG(0x31)) & 255,scroll = ((REG(0x2F) & 3) << 8) | REG(0x30);
     const int row = (y >> 3) * (wide ? 80 : 40),transparent = REG(0x4C) & 15;
-    const uint16_t *palette = colours + ((control & 0x10) ? 0x700 : 0x300);
+    const uint16_t *palette = nxColours + ((control & 0x10) ? 0x700 : 0x300);
     for (int x = first;x <= last;) {
         const int at = ((x >> scale) + scroll) % width,entry = row + (at >> 3);
         int tile,flags;
@@ -352,24 +346,27 @@ static uint16_t KEEPINRAM(_MixBlend)(const VIDEOJOB *j,int ula,int tile,int join
 }
 
 /**
+ * @brief      Does anything in this part of a line have half pixels ?
+ */
+bool KEEPINRAM(NXDrawNeedsHalves)(const VIDEOJOB *j) {
+    return (REG(0x6B) & 0xC0) == 0xC0 || (j->layer2 && (REG(0x70) & 0x20)) || (j->mode & 4) || (REG(0x68) & 4);
+}
+
+/**
  * @brief      Draw part of a line.
  *
  * @param[in]  j     What
- * @param      line  640 half pixels, of 9 bit colours
+ * @param      line  9 bit colours : 320 pixels, or 640 halves
+ * @param[in]  shift 1 for halves, which some parts need
  */
-void KEEPINRAM(NXDrawPart)(const VIDEOJOB *j,uint16_t *line) {
+void KEEPINRAM(NXDrawPart)(const VIDEOJOB *j,uint16_t *line,int shift) {
     const int order = (REG(0x15) >> 2) & 7;
     const bool blends = order >= 6;
     const bool ulaOn = !(REG(0x68) & 0x80),tilesOn = (REG(0x6B) & 0x80) != 0,layer2On = j->layer2;
     const bool spritesOn = (REG(0x15) & 1) != 0,loRes = (REG(0x15) & 0x80) != 0;
-    const bool halves = (tilesOn && (REG(0x6B) & 0x40)) || (layer2On && (REG(0x70) & 0x20)) ||
-                        (j->mode & 4) || (REG(0x68) & 4);
-    const int shift = halves ? 1 : 0,from = j->from << shift,to = j->to << shift;
+    const int from = j->from << shift,to = j->to << shift;
     const uint16_t fallback = _Nine(REG(0x4A));
 
-    if (ulaOn || blends) { _DrawULA(j,shift);if (loRes) _DrawLoRes(j,shift); }
-    if (tilesOn) _DrawTilemap(j,shift);
-    if (layer2On) _DrawLayer2(j,shift);
     if (j->from == 0) spriteFor = 0xFFFF;                                           // A new line : its sprites aren't drawn yet
     if (spritesOn && spriteFor != j->line) { spriteFor = j->line;spritesThere = NXDrawSprites(j,spriteLine); }
 
@@ -384,16 +381,14 @@ void KEEPINRAM(NXDrawPart)(const VIDEOJOB *j,uint16_t *line) {
         if (j->line < top || j->line > bottom) right = -1;
         if (right > 319) right = 319;
     }
-    const uint16_t *spritePalette = colours + ((REG(0x43) & 8) ? 0x600 : 0x200);
+    if (NXPaintPart(j,line,shift,right >= left ? spriteLine : NULL,left,right)) return;
+
+    if (ulaOn || blends) { _DrawULA(j,shift);if (loRes) _DrawLoRes(j,shift); }
+    if (tilesOn) _DrawTilemap(j,shift);
+    if (layer2On) _DrawLayer2(j,shift);
+    const uint16_t *spritePalette = nxColours + ((REG(0x43) & 8) ? 0x600 : 0x200);
     const bool stencil = (REG(0x68) & 1) && ulaOn && tilesOn,sprites = right >= left;
 
-    if (!tilesOn && !layer2On && !sprites && !blends) {                             // Just the ULA
-        for (int x = from;x < to;x++) {
-            const uint16_t c = (!ulaOn || (ulaLine[x] & CLEAR)) ? fallback : ulaLine[x] & COLOUR;
-            if (shift) line[x] = c; else line[x * 2] = line[x * 2 + 1] = c;
-        }
-        return;
-    }
     const int noTile = CLEAR | ((REG(0x6B) & 1) ? 0 : BELOW);
     for (int x = from;x < to;x++) {
         const int pixel = x >> shift;
@@ -425,6 +420,6 @@ void KEEPINRAM(NXDrawPart)(const VIDEOJOB *j,uint16_t *line) {
             }
             c &= COLOUR;
         }
-        if (shift) line[x] = c; else line[x * 2] = line[x * 2 + 1] = c;
+        line[x] = c;
     }
 }

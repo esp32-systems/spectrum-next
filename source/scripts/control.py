@@ -22,7 +22,7 @@
 # *******************************************************************************************
 # *******************************************************************************************
 
-import argparse,os,socket,struct,sys,time,zlib
+import argparse,os,socket,struct,subprocess,sys,time,zlib
 
 DEFAULT_PORT = "COM3" if os.name == "nt" else "/dev/ttyACM0"
 RUNTIME_PORT = "tcp:localhost:6565"
@@ -359,6 +359,32 @@ def Measure(link,seconds,speed,cores):
 #
 # *******************************************************************************************
 
+#
+#       Where one of the board's cores spends its time : a timer keeps the address being run, 4000 times a
+#       second, and the compiler's addr2line says what each is.
+#
+def Profile(link,core1,lines):
+    link.Command("PROFILE","FB","1" if core1 else "0")
+    time.sleep(2.1)
+    where = []
+    while len(where) < 8192:
+        some = link.Command("PROFILE","0","{0:X}".format(len(where))).split()
+        if not some: break
+        where += some
+    here = os.path.dirname(os.path.abspath(__file__))
+    elf = os.path.join(here,"..","next","build","board","p4","firmware.elf")
+    tool = os.path.expanduser("~/.platformio/packages/toolchain-riscv32-esp/bin/riscv32-esp-elf-addr2line")
+    different = sorted(set(where))
+    out = subprocess.run([ tool,"-f","-e",elf ] + different,capture_output = True,text = True).stdout.split("\n")
+    names = {}
+    for i,a in enumerate(different):
+        place = os.path.basename(out[i * 2 + 1].split(" ")[0])
+        names[a] = place + "  " + out[i * 2] if lines else out[i * 2]
+    counts = {}
+    for a in where: counts[names[a]] = counts.get(names[a],0) + 1
+    for name,count in sorted(counts.items(),key = lambda c:-c[1])[:40]:
+        print("{0:5.1f}%  {1}".format(count * 100 / len(where),name))
+
 def Progress(name,total):
     if total < CHUNK * 4 or not sys.stderr.isatty():
         return None
@@ -398,6 +424,7 @@ def Main():
   reset [hard]                  reset, as the reset key, or as turning it off and on
   pause / resume                stop and start it
   run <frames>                  run that many frames, then pause
+  profile [core] [lines]        where the board's time goes, by function or line, over 2 seconds
   speed [n]                     show or set the speed : 1-16 times, 0 flat out
   status                        paused or not, and the frame count
   network                       its state, and its address
@@ -491,6 +518,9 @@ def Run(link,words,args):
         Need(words,1,1,"run <frames> (decimal)")
         link.Command("RUN","{0:X}".format(int(words[0])))
         WaitFrames(link,args.timeout)
+    elif command == "profile":
+        Need(words,0,2,"profile [core] [lines]")
+        Profile(link,"1" in words,"lines" in words)
     elif command == "speed":
         Need(words,0,1,"speed [n]")
         n = int(link.Command("SPEED",*["{0:X}".format(int(w)) for w in words]),16)

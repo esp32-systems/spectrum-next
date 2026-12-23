@@ -53,12 +53,30 @@ void NXVideoWrite(int what,int where,int value);                                
 //
 bool NXLayersInitialise(void);
 void NXDrawWrite(uint32_t write);
-void NXDrawPart(const VIDEOJOB *j,uint16_t *line);                                  // line is 640 half pixels, 9 bit colours
+bool NXDrawNeedsHalves(const VIDEOJOB *j);
+void NXDrawPart(const VIDEOJOB *j,uint16_t *line,int shift);                        // line is 320 pixels or (shift 1) 640 halves
+uint16_t NXULAColour(const VIDEOJOB *j,int attribute,bool ink,bool border);
+void NXPaintColour(int where,uint16_t old);                                         // (next_paint.c)
+bool NXPaintPart(const VIDEOJOB *j,uint16_t *line,int shift,const uint16_t *sprites,int first,int last);
+
+extern uint16_t *nxColours;                                                         // 8 palettes, as NextREG $43 numbers them
+
+static inline int _Nine(int v) { return (v << 1) | ((v & 3) ? 1 : 0); }             // The rest is the OR of the blue bits
+
+//
+//      What the layers have for each pixel : 9 bits of colour, and these.
+//
+#define CLEAR           (0x8000)                                                    // Nothing here
+#define ON_TOP          (0x0400)                                                    // Layer 2's priority (the palette has it)
+#define IN_BORDER       (0x2000)                                                    // The ULA's
+#define BELOW           (0x4000)                                                    // The tilemap, under the ULA
+#define COLOUR          (0x01FF)
 
 //
 //      Sprites (next_sprites.c), into a line of 320 : 0 for none, or SPRITE_THERE and the palette entry.
 //
 #define SPRITE_THERE    (0x100)
 extern uint8_t nxSprites[128][8];                                                   // Attributes
+extern bool nxSpritesChanged;                                                       // An attribute has been
 extern uint8_t *nxPatterns;                                                         // 16K
 bool NXDrawSprites(const VIDEOJOB *j,uint16_t *line);                               // false if there are none

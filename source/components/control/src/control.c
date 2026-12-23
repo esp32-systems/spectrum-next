@@ -374,6 +374,24 @@ static void _Keys(void) {
     _Reply("OK");
 }
 
+//
+//      PROFILE <us> <core> starts it, and PROFILE 0 <n> gets the addresses from the nth (none at the end).
+//
+static void _Profile(void) {
+    #ifndef RUNTIME
+    uint32_t us,from = 0;
+    if (!_Number(1,&us)) { _Error("arguments",0);return; }
+    _Reply("OK");
+    _Number(2,&from);
+    if (us != 0) { COMStartProfile(from & 1,us);return; }
+    const uint32_t *where;
+    const int count = COMGetProfile(&where);
+    for (int i = 0;i < 400 && from + i < (uint32_t)count;i++) _AddText(" %X",where[from + i]);
+    #else
+    _Error("only on the board",0);
+    #endif
+}
+
 static void _Menu(void) {                                                           // Nothing if it is shut
     _Reply("OK");
     if (!NXMenuIsOpen()) return;
@@ -511,6 +529,7 @@ static void _Execute(void) {
     else if (strcmp(word,"NETWORK") == 0) _Network();
     else if (strcmp(word,"KEYS") == 0) _Keys();
     else if (strcmp(word,"MENU") == 0) _Menu();
+    else if (strcmp(word,"PROFILE") == 0) _Profile();
     else if (strcmp(word,"STATS") == 0) _Statistics();
     else if (strcmp(word,"SOUND") == 0) _Sound();
     else if (strcmp(word,"TASKS") == 0) _Tasks();

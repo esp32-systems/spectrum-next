@@ -98,31 +98,38 @@ void NXSpriteReset(void) { attributeIndex = patternIndex = mirror = 0;status = 0
 //
 // *******************************************************************************************
 
+//
+//      A sprite's attributes are only looked at when some have changed. This is what they come to, for
+//      those which can be seen.
+//
+typedef struct _RESOLVED {
+    int16_t x,top;                                                                  // 9 bits, the top signed
+    uint8_t number,xScale,yScale,rows;                                              // Lines high
+    int16_t start,step,down;                                                        // In a pattern : the first pixel, to the
+    uint16_t pattern;                                                               // next, and to the next row
+    uint8_t offset;
+    bool half,second;                                                               // 4 bits a pixel ; the second 128 bytes
+} RESOLVED;
+
 typedef struct _ANCHOR {                                                            // What relative sprites are relative to
     bool unified,half,visible,rotate,xMirror,yMirror;
     int x,y,pattern,offset,xScale,yScale;
 } ANCHOR;
 
+bool nxSpritesChanged = true;
+static RESOLVED resolved[128];
+static int resolvedCount = 0;
+
 static inline int _Signed(int v,int bits) { return (int32_t)((uint32_t)v << (32 - bits)) >> (32 - bits); }
 
 /**
- * @brief      Draw a line's sprites.
- *
- * @param[in]  j     The registers
- * @param      line  320, as SPRITE_THERE and a palette entry, or 0
- *
- * @return     false if there are none, and the line isn't written.
+ * @brief      Work out where all the sprites are.
  */
-bool KEEPINRAM(NXDrawSprites)(const VIDEOJOB *j,uint16_t *line) {
-    const int transparent = REG(0x4B),y = j->line;
-    const bool firstOnTop = (REG(0x15) & 0x40) != 0;
-    int time = j->lineTicks - 128;
-    uint8_t happened = 0;
-    bool any = false;
+static void KEEPINRAM(_Resolve)(void) {
     ANCHOR a;
     memset(&a,0,sizeof(a));
+    nxSpritesChanged = false;resolvedCount = 0;
     for (int n = 0;n < 128;n++) {
-        if (--time < 0) { happened |= 2;break; }
         const uint8_t *s = nxSprites[n];
         const bool extended = (s[3] & 0x40) != 0,relative = extended && (s[4] & 0xC0) == 0x40;
         if (!relative && (s[3] & 0x80) == 0) { a.visible = false;continue; }        // (Its relatives aren't seen either.)
@@ -156,43 +163,82 @@ bool KEEPINRAM(NXDrawSprites)(const VIDEOJOB *j,uint16_t *line) {
                 xScale = a.xScale;yScale = a.yScale;
             } else { xScale = (s[4] >> 3) & 3;yScale = (s[4] >> 1) & 3; }
         }
-        int row = _Signed(y - top,9) >> yScale;
-        if (row < 0 || row > 15) continue;
-        if (yMirror) row = 15 - row;
-        if (!any) { any = true;memset(line,0,PICTURE_WIDTH * sizeof(uint16_t)); }
-
+        RESOLVED *r = &resolved[resolvedCount++];
         const bool backwards = xMirror != rotate;                                   // Rotating turns it over too
-        const int first = backwards ? 15 : 0;
-        int address = ((pattern >> 1) << 8) + (rotate ? first * 16 + row : row * 16 + first);
-        const int step = (rotate ? 16 : 1) * (backwards ? -1 : 1),width = 16 << xScale;
-        const int from = 0x1F & (0x1F << xScale);                                   // As it comes back on from the left
+        r->number = n;r->x = x;r->top = top;r->xScale = xScale;r->yScale = yScale;r->rows = 16 << yScale;
+        r->pattern = (pattern >> 1) << 8;r->second = (pattern & 1) != 0;r->half = half;r->offset = offset << 4;
+        r->down = (rotate ? 1 : 16) * (yMirror ? -1 : 1);r->step = (rotate ? 16 : 1) * (backwards ? -1 : 1);
+        r->start = (yMirror ? 15 : 0) * (rotate ? 1 : 16) + (backwards ? 15 : 0) * (rotate ? 16 : 1);
+    }
+}
+
+/**
+ * @brief      Draw a line's sprites.
+ *
+ * @param[in]  j     The registers
+ * @param      line  320, as SPRITE_THERE and a palette entry, or 0
+ *
+ * @return     false if there are none, and the line isn't written.
+ */
+bool KEEPINRAM(NXDrawSprites)(const VIDEOJOB *j,uint16_t *line) {
+    if (nxSpritesChanged) _Resolve();
+    const int transparent = REG(0x4B),y = j->line;
+    const bool firstOnTop = (REG(0x15) & 0x40) != 0;
+    const int most = j->lineTicks - 128;                                            // Its time : 1 for each of the 128,
+    int used = 0;                                                                   // and 1 for each pixel
+    uint8_t happened = 0;
+    bool any = false;
+    for (int n = 0;n < resolvedCount;n++) {
+        const RESOLVED *r = &resolved[n];
+        const int across = (y - r->top) & 511;                                      // Lines into it
+        if (across >= r->rows) continue;
+        int time = most - r->number - 1 - used;
+        if (time < 0) { happened |= 2;break; }
+        if (!any) { any = true;memset(line,0,PICTURE_WIDTH * sizeof(uint16_t)); }
+        const int x = r->x;
+        int at = r->start + (across >> r->yScale) * r->down;
+        const uint8_t *pattern = nxPatterns + r->pattern;
+        if (r->xScale == 0 && !r->half && x <= PICTURE_WIDTH - 16 && time >= 16) {  // Most are this simple.
+            uint16_t *p = line + x;
+            used += 16;
+            for (int i = 0;i < 16;i++,at += r->step,p++) {
+                const int colour = pattern[at];
+                if (colour == transparent) continue;
+                if (*p != 0) { happened |= 1;if (firstOnTop) continue; }
+                *p = SPRITE_THERE | ((colour + r->offset) & 0xFF);
+            }
+            continue;
+        }
+        const int width = 16 << r->xScale,from = 0x1F & (0x1F << r->xScale);        // As it comes back on from the left
         for (int i = 0;i < width;i++) {
-            const int at = (x + i) & 511;
-            if (at >= PICTURE_WIDTH && ((at >> 4) & from) != from) break;           // Off the right
+            const int where = (x + i) & 511;
+            if (where >= PICTURE_WIDTH && ((where >> 4) & from) != from) break;     // Off the right
+            used++;
             if (--time < 0) break;
-            if (at < PICTURE_WIDTH) {
+            if (where < PICTURE_WIDTH) {
                 int colour;
                 bool seen;
-                if (half) {                                                         // 4 bits a pixel, half the pattern
-                    const int p = nxPatterns[(address & 0x3F00) | ((pattern & 1) << 7) | ((address & 0xFF) >> 1)];
-                    colour = (address & 1) ? p & 15 : p >> 4;
+                if (r->half) {                                                      // 4 bits a pixel, half the pattern
+                    const int p = pattern[(r->second ? 128 : 0) | (at >> 1)];
+                    colour = (at & 1) ? p & 15 : p >> 4;
                     seen = colour != (transparent & 15);
-                    colour |= offset << 4;
+                    colour |= r->offset;
                 } else {
-                    colour = nxPatterns[address & 0x3FFF];
+                    colour = pattern[at];
                     seen = colour != transparent;
-                    colour = (colour + (offset << 4)) & 0xFF;
+                    colour = (colour + r->offset) & 0xFF;
                 }
                 if (seen) {
-                    const bool there = line[at] != 0;
+                    const bool there = line[where] != 0;
                     if (there) happened |= 1;
-                    if (!there || !firstOnTop) line[at] = SPRITE_THERE | colour;
+                    if (!there || !firstOnTop) line[where] = SPRITE_THERE | colour;
                 }
             }
-            if (((i + 1) & ((1 << xScale) - 1)) == 0) address += step;
+            if (((i + 1) & ((1 << r->xScale) - 1)) == 0) at += r->step;
         }
         if (time < 0) { happened |= 2;break; }
     }
+    if (most - 128 - used < 0) happened |= 2;                                       // (It looks at them all, seen or not.)
     if (happened) __atomic_fetch_or(&status,happened,__ATOMIC_RELAXED);
     return any;
 }
