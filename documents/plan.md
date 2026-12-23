@@ -257,9 +257,9 @@ This is the first real milestone.
 
 - [x] The SD card's commands by SPI, reading and writing an image file.
 - [x] divMMC : its RAM, and every way it switches in.
-- [ ] The boot ROM, configuration mode, and loading the firmware.
+- [x] The boot ROM, configuration mode, and loading the firmware.
 - [x] The real time clock, set from the PC or the network.
-- [ ] Multiface and the NMI menu.
+- [x] Multiface and the NMI menu.
 - [ ] **Done when** NextZXOS starts from the distribution's image, the browser runs a `.nex`, and files are saved and read back, on the PC and on the board.
 
 ### 9. Sound

@@ -11,7 +11,8 @@
 //
 //      A Next's extra keys (arrows, DELETE, EDIT ...) each press one or two of the 40 as well, unless
 //      NextREG $68 bit 4 is set, and can be read alone in NextREGs $B0 and $B1. A PC's punctuation
-//      presses SYMBOL SHIFT and a key.
+//      presses SYMBOL SHIFT and a key : another if SHIFT is held too, to be what the PC's key shows. (But
+//      ' is always ", as on a Next.)
 //
 
 #include <string.h>
@@ -26,6 +27,7 @@
 
 typedef struct _KEYMAP {
     uint8_t usb,key,with,extra;
+    uint8_t shifted;                                                                // With SYMBOL SHIFT, when SHIFT is held
 } KEYMAP;
 
 //
@@ -43,14 +45,14 @@ static const KEYMAP keymap[] = {
     { 0xE1,CAPS },{ 0xE5,CAPS },{ 0xE0,SYMBOL },{ 0xE4,SYMBOL },                                                    // SHIFT, CTRL
     { 0x4F,KEY(4,2),CAPS,EXTRA(0) },{ 0x50,KEY(3,4),CAPS,EXTRA(1) },                                                // Right, left
     { 0x51,KEY(4,4),CAPS,EXTRA(2) },{ 0x52,KEY(4,3),CAPS,EXTRA(3) },                                                // Down, up
-    { 0x37,KEY(7,2),SYMBOL,EXTRA(4) },{ 0x36,KEY(7,3),SYMBOL,EXTRA(5) },                                            // . ,
-    { 0x34,KEY(5,0),SYMBOL,EXTRA(6) },{ 0x33,KEY(5,1),SYMBOL,EXTRA(7) },                                            // " ;
+    { 0x37,KEY(7,2),SYMBOL,EXTRA(4),KEY(2,4) },{ 0x36,KEY(7,3),SYMBOL,EXTRA(5),KEY(2,3) },                          // . , > <
+    { 0x34,KEY(5,0),SYMBOL,EXTRA(6),KEY(5,0) },{ 0x33,KEY(5,1),SYMBOL,EXTRA(7),KEY(0,1) },                          // " ; :
     { 0xE2,SYMBOL,CAPS,EXTRA(8) },{ 0xE6,SYMBOL,CAPS,EXTRA(8) },                                                    // ALT : EXTEND
     { 0x39,KEY(3,1),CAPS,EXTRA(9) },{ 0x2B,KEY(4,1),CAPS,EXTRA(10) },                                               // CAPS LOCK, GRAPH
     { 0x4B,KEY(3,2),CAPS,EXTRA(11) },{ 0x4E,KEY(3,3),CAPS,EXTRA(12) },                                              // TRUE, INV VIDEO
     { 0x29,KEY(7,0),CAPS,EXTRA(13) },{ 0x35,KEY(3,0),CAPS,EXTRA(14) },                                              // BREAK, EDIT
     { 0x2A,KEY(4,0),CAPS,EXTRA(15) },{ 0x4C,KEY(4,0),CAPS,EXTRA(15) },                                              // DELETE
-    { 0x2D,KEY(6,3),SYMBOL },{ 0x2E,KEY(6,1),SYMBOL },{ 0x38,KEY(0,4),SYMBOL },                                     // - = /
+    { 0x2D,KEY(6,3),SYMBOL,0,KEY(4,0) },{ 0x2E,KEY(6,1),SYMBOL,0,KEY(6,2) },{ 0x38,KEY(0,4),SYMBOL,0,KEY(0,3) },    // - = / _ + ?
 };
 
 static bool down[256];                                                              // By USB code
@@ -67,13 +69,17 @@ void NXKeyChanged(uint8_t usbCode,uint8_t modifiers,bool isDown) { down[usbCode]
  */
 uint8_t NXKeyboardRead(uint8_t rows) {
     uint8_t held[8];
+    const bool shift = down[0xE1] || down[0xE5];
+    bool punctuation = false;
     memset(held,0,sizeof(held));
     #define PRESS(k) if ((k) != 0) held[((k) - 1) / 5] |= 1 << (((k) - 1) % 5)
     for (unsigned i = 0;i < sizeof(keymap) / sizeof(keymap[0]);i++) {
         const KEYMAP *k = &keymap[i];
         if (!down[k->usb] || (k->extra != 0 && (nx.nr[0x68] & 0x10))) continue;
-        PRESS(k->key);PRESS(k->with);
+        if (k->shifted != 0 && shift) punctuation = true;
+        PRESS((k->shifted != 0 && shift) ? k->shifted : k->key);PRESS(k->with);
     }
+    if (punctuation) held[0] &= ~1;                                                 // Not CAPS SHIFT as well
     uint8_t keys = 0;
     for (int i = 0;i < 8;i++) if ((rows & (1 << i)) == 0) keys |= held[i];
     return 0xA0 | (~keys & 0x1F) | ((nx.portFE & 0x10) << 2);                       // Bit 6 is EAR, which hears the speaker
