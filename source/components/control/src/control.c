@@ -290,7 +290,10 @@ static void _Poke(void) {
 static void _Out(void) {
     uint32_t port,value;
     if (!_Number(1,&port) || !_Number(2,&value)) { _Error("arguments",0);return; }
-    NXWritePort(port,value);
+    int count = (strlen(arguments[2]) > 2) ? _Bytes(2,data,MAX_DATA) : 0;           // A byte, or several one after another
+    if (count < 0) { _Error("arguments",0);return; }
+    if (count == 0) NXWritePort(port,value);
+    for (int i = 0;i < count;i++) NXWritePort(port,data[i]);
     _Reply("OK");
 }
 

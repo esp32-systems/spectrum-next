@@ -259,8 +259,11 @@ static void KEEPINRAM(_DrawTilemap)(const VIDEOJOB *j,int shift) {
     const int control = REG(0x6B),mapBase = REG(0x6E),tileBase = REG(0x6F),from = j->from << shift,to = j->to << shift;
     for (int x = from;x < to;x++) tileLine[x] = CLEAR;
     const uint8_t *clip = j->clip[3];
-    if (j->line < clip[2] || j->line > clip[3]) return;
     int first = (clip[0] * 2) << shift,last = ((clip[1] * 2 + 2) << shift) - 1;
+    const int clipFirst = first,clipLast = (j->line < clip[2] || j->line > clip[3]) ? -1 : last;
+    const bool all = ((REG(0x15) >> 2) & 7) >= 6;                                   // When blending, a tile that is clipped still
+    if (all) { first = from;last = to - 1; }                                        // says if the ULA is in front.
+    else if (clipLast < 0) return;
     if (first < from) first = from;
     if (last >= to) last = to - 1;
     const bool wide = (control & 0x40) != 0,noFlags = (control & 0x20) != 0,text = (control & 8) != 0,many = (control & 2) != 0;
@@ -295,6 +298,7 @@ static void KEEPINRAM(_DrawTilemap)(const VIDEOJOB *j,int shift) {
                 c = palette[eight[pixel]] & COLOUR;
                 if ((c >> 1) == REG(0x14)) c = CLEAR;
             } else c = (eight[pixel] == transparent) ? CLEAR : palette[(flags & 0xF0) | eight[pixel]] & COLOUR;
+            if (all && (x < clipFirst || x > clipLast)) c = CLEAR;
             do { tileLine[x++] = c | below; } while (scale && (x & 1) && x <= last);
         }
     }
@@ -390,10 +394,11 @@ void KEEPINRAM(NXDrawPart)(const VIDEOJOB *j,uint16_t *line) {
         }
         return;
     }
+    const int noTile = CLEAR | ((REG(0x6B) & 1) ? 0 : BELOW);
     for (int x = from;x < to;x++) {
         const int pixel = x >> shift;
         const int rawULA = (ulaOn || blends) ? ulaLine[x] : CLEAR,ula = ulaOn ? rawULA : CLEAR;
-        const int tile = tilesOn ? tileLine[x] : CLEAR,layer2 = layer2On ? layer2Line[x] : CLEAR;
+        const int tile = tilesOn ? tileLine[x] : noTile,layer2 = layer2On ? layer2Line[x] : CLEAR;
         int sprite = CLEAR,joined;
         if (sprites && pixel >= left && pixel <= right && spriteLine[pixel] != 0)
             sprite = spritePalette[spriteLine[pixel] & 0xFF] & COLOUR;

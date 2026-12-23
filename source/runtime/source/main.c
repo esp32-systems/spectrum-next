@@ -94,7 +94,7 @@ static void _Help(void) {
     #ifdef CPU_DEBUGGER
     printf("  -debug           start in the CPU debugger\n");
     #endif
-    printf("  -control         the serial link (scripts/control.py) on TCP port 6565\n");
+    printf("  -control [port]  the serial link (scripts/control.py) on TCP port 6565, or another\n");
     printf("  -uart            the UART on TCP port 6511\n");
     printf("  --help           show this, and stop\n\n");
     printf("Files on the storage are found in the storage directory, and can be in directories\n");
@@ -113,7 +113,8 @@ int main(int argc,char *argv[]) {
         if (strcmp(argv[i],"-debug") == 0) debug = true;                            // -debug : start in the CPU debugger
         if (strcmp(argv[i],"-control") == 0) {                                      // -control : the serial link on TCP
             control = true;
-            if (!SERListen(6565)) { printf("Can't listen on port 6565.\n");return 1; }
+            int port = (i + 1 < argc && atoi(argv[i+1]) != 0) ? atoi(argv[i+1]) : 6565; // (or another)
+            if (!SERListen(port)) { printf("Can't listen on port %d.\n",port);return 1; }
         }
         if (strcmp(argv[i],"-uart") == 0 && !SERListenUart(6511)) {                 // -uart : the UART on TCP
             printf("Can't listen on port 6511.\n");
