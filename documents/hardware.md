@@ -57,7 +57,7 @@ Pages 10, 11 (bank 5) and 14 (the first half of bank 7) aren't in the chip, but 
 
 `$0000`-`$3FFF`, the first of these that applies :
 
-1. The boot ROM, 8K repeated, until NextREG `$03` is written.
+1. The boot ROM, at `$0000`-`$1FFF` and for reading only, until NextREG `$03` is written.
 2. The Multiface. Its RAM, at `$2000`, can be written.
 3. The divMMC's ROM or RAM. (Not over the Multiface.)
 4. Layer 2, if it is mapped for this kind of access.
