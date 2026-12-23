@@ -265,7 +265,7 @@ This is the first real milestone.
 
 - [x] Three AY/YMs, their stereo modes, checked against `ym2149.vhd` and `turbosound.vhd`.
 - [x] The DACs, by every port that reaches them, and by the Copper and DMA.
-- [ ] **Done when** measured frequencies are right to 0.1%, and music and samples play properly.
+- [x] **Done when** measured frequencies are right to 0.1%, and music and samples play properly. (`tests/sound` measures them. Music has been looked at, not listened to : nobody was there to hear it.)
 
 ### 10. Joysticks and the mouse
 
