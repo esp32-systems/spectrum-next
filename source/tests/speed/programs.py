@@ -54,7 +54,7 @@ def main():
     parser.add_argument("programs",nargs = "+")
     args = parser.parse_args()
     link = control.Link(args.port)
-    link.Command("REPORT","D","12340001",PAD)
+    link.Command("SPEED","1");link.Command("REPORT","D","12340001",PAD)
     for program in args.programs:
         link.Command("RESET","1");wait(link,15)
         control.PressKeys(link,"n",0.08);wait(link,3)
