@@ -78,6 +78,7 @@ static inline int _Period(int n) { return n < 2 ? 1 : n; }
 #define TONE(p,c)       _Period((p)->r[(c) * 2] | (((p)->r[(c) * 2 + 1] & 15) << 8))
 #define NOISE(p)        _Period((p)->r[6] & 31)
 #define ENVELOPE(p)     _Period((p)->r[11] | ((p)->r[12] << 8))
+#define ENDED(p)        ((p)->held && ((p)->r[13] & 11) != 10)                      // The envelope won't change again.
 
 /**
  * @brief      The envelope's next step.
@@ -112,11 +113,14 @@ static void KEEPINRAM(_Advance)(PSG *p,int counts) {
     for (int c = 0;c < 3;c++) if (_Count(&p->tone[c],TONE(p,c),counts) & 1) p->high[c] = !p->high[c];
     const int halves = counts + (p->noiseHalf ? 1 : 0);
     p->noiseHalf = (halves & 1) != 0;
-    for (int n = _Count(&p->noise,NOISE(p),halves >> 1);n > 0;n--) {
-        const uint32_t in = (p->shift ^ (p->shift >> 2) ^ (p->shift == 0 ? 1 : 0)) & 1;
-        p->shift = (p->shift >> 1) | (in << 16);
-    }
-    for (int n = _Count(&p->envelope,ENVELOPE(p),counts);n > 0;n--) _EnvelopeStep(p);
+    int n = _Count(&p->noise,NOISE(p),halves >> 1);
+    if (n > 0 && p->shift == 0) { p->shift = 0x10000;n--; }                         // (As it is after a reset.)
+    for (;n >= 15;n -= 15) p->shift = (p->shift >> 15) | (((p->shift ^ (p->shift >> 2)) & 0x7FFF) << 2);
+    if (n > 0) p->shift = (p->shift >> n) | (((p->shift ^ (p->shift >> 2)) & ((1 << n) - 1)) << (17 - n));
+    n = _Count(&p->envelope,ENVELOPE(p),counts);
+    if (ENDED(p)) return;
+    if (n > 128) n = 64 + (n & 63);                                                 // (It repeats every 32 or 64.)
+    for (;n > 0;n--) _EnvelopeStep(p);
 }
 
 /**
@@ -145,7 +149,7 @@ static int KEEPINRAM(_Listen)(PSG *p,int n) {
         const int left = (NOISE(p) - p->noise) * 2 - (p->noiseHalf ? 1 : 0);
         if (left < same) same = left;
     }
-    if (envelope && !(p->held && (p->r[13] & 11) != 10)) {
+    if (envelope && !ENDED(p)) {
         const int left = ENVELOPE(p) - p->envelope;
         if (left < same) same = left;
     }
@@ -183,6 +187,8 @@ static void KEEPINRAM(_ListenToAll)(void) {
 //
 // *******************************************************************************************
 
+#define PER_SAMPLE  ((uint32_t)((((uint64_t)SCALE << 40) + NX_CLOCK_MHZ * 500000) / (NX_CLOCK_MHZ * 1000000)))
+
 /**
  * @brief      A sample is finished.
  */
@@ -190,7 +196,7 @@ static void KEEPINRAM(_AddSample)(void) {
     static int average[2] = { 1024 * SCALE * 256,1024 * SCALE * 256 };              // (It is centred on this, slowly.)
     int16_t out[2];
     for (int i = 0;i < 2;i++) {
-        const int now = sums[i] * SCALE / (NX_CLOCK_MHZ * 1000000);
+        const int now = ((uint64_t)(uint32_t)(sums[i] >> 8) * PER_SAMPLE) >> 32;    // sums * SCALE / a second's ticks
         average[i] += ((now << 8) - average[i]) >> 11;
         const int centred = now - (average[i] >> 8);
         out[i] = (centred > 32767) ? 32767 : (centred < -32768) ? -32768 : centred;

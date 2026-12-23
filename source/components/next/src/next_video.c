@@ -163,6 +163,7 @@ void NXVideoWrite(int what,int where,int value) {
 #define VIDEO_PRIORITY  (3)                                                         // Below the sound's and USB's
 
 #define WRITES          (4096)
+#define WAKE_AT         (12)                                                        // Waking the task costs more than queuing a job.
 
 static VIDEOJOB *jobs = NULL;
 static uint32_t *writes = NULL;                                                     // Done in order, before the jobs after them
@@ -196,10 +197,14 @@ static VIDEOJOB *KEEPINRAM(_NextJob)(void) {
     return &jobs[added % JOBS];
 }
 
+static void KEEPINRAM(_Wake)(void) { if (GET(sleeping)) xTaskNotifyGive(task); }
+
 static void KEEPINRAM(_Queue)(void) {
-    jobs[added % JOBS].writesTo = written;
+    VIDEOJOB *j = &jobs[added % JOBS];
+    const bool now = !j->draw || (j->line == LINES - 1 && j->last);
+    j->writesTo = written;
     SET(added,added + 1);
-    if (GET(sleeping)) xTaskNotifyGive(task);
+    if (now || added - GET(taken) >= WAKE_AT) _Wake();
 }
 
 /**
@@ -221,6 +226,7 @@ bool KEEPINRAM(NXVideoReady)(void) { return GET(taken) == GET(added); }
  */
 static void _WaitForAll(void) {
     if (xTaskGetCurrentTaskHandle() == task) return;                                // (It is the drawing that wants it.)
+    _Wake();
     while (GET(taken) != GET(added)) vTaskDelay(1);
 }
 
