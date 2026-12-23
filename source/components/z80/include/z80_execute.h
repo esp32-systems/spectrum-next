@@ -14,12 +14,14 @@
 //          Z80_READ(a)         Read memory (a is a uint16_t)
 //          Z80_WRITE(a,d)      Write memory
 //          Z80_FETCH(a)        Read an opcode or operand (may be Z80_READ)
+//          Z80_M1(a)           Read an opcode, but not its operands (may be Z80_FETCH)
 //          Z80_IN(p)           Read an I/O port (p is the 16 bit port, BC or A:n)
 //          Z80_OUT(p,d)        Write an I/O port
 //          Z80_NEXTREG(r,d)    Write a NextREG (the Z80N's NEXTREG)
 //          Z80_RETN()          A RETN (ED 45) has finished, though not the other forms of it
 //          Z80_RETI()          The same for RETI
 //          Z80_ACKNOWLEDGE()   An interrupt is being taken : the vector, for IM 2
+//          Z80_IM()            The interrupt mode has been set (z80.im)
 //
 //      During any of those z80.elapsed is the T-states run before this instruction.
 //
@@ -79,6 +81,7 @@ typedef struct {
 #define INLINE static inline __attribute__((always_inline))
 
 #define FETCH(...)       Z_FETCH(s,##__VA_ARGS__)
+#define OPCODE(...)      Z_OPCODE(s,##__VA_ARGS__)
 #define READ(...)        Z_READ(s,##__VA_ARGS__)
 #define WRITE(...)       Z_WRITE(s,##__VA_ARGS__)
 #define FETCH16(...)     Z_FETCH16(s,##__VA_ARGS__)
@@ -129,6 +132,7 @@ typedef struct {
 #define POPAF(...)       Z_POPAF(s,##__VA_ARGS__)
 #define EXX(...)         Z_EXX(s,##__VA_ARGS__)
 #define HALT(...)        Z_HALT(s,##__VA_ARGS__)
+#define IM(...)          Z_IM(s,##__VA_ARGS__)
 #define EI(...)          Z_EI(s,##__VA_ARGS__)
 #define RETN(...)        Z_RETN(s,##__VA_ARGS__)
 #define RETI(...)        Z_RETI(s,##__VA_ARGS__)
@@ -157,6 +161,7 @@ typedef struct {
 #define OTDR(...)        Z_OTDR(s,##__VA_ARGS__)
 
 INLINE uint8_t Z_FETCH(Z80LOCAL *s,uint16_t a) { return Z80_FETCH(a); }
+INLINE uint8_t Z_OPCODE(Z80LOCAL *s,uint16_t a) { return Z80_M1(a); }
 INLINE uint8_t Z_READ(Z80LOCAL *s,uint16_t a) { return Z80_READ(a); }
 INLINE void Z_WRITE(Z80LOCAL *s,uint16_t a,uint8_t d) { Z80_WRITE(a,d); }
 INLINE uint16_t Z_FETCH16(Z80LOCAL *s) { return FETCH(PC) | (FETCH((uint16_t)(PC + 1)) << 8); }
@@ -337,6 +342,7 @@ INLINE void Z_EXX(Z80LOCAL *s) {
     t = HL;HL = z80.hl_.w;z80.hl_.w = t;
 }
 INLINE void Z_HALT(Z80LOCAL *s) { z80.halted = true;s->limit = 0; }
+INLINE void Z_IM(Z80LOCAL *s,int mode) { z80.im = mode;Z80_IM();s->limit = 0; }
 INLINE void Z_EI(Z80LOCAL *s) { z80.iff1 = z80.iff2 = z80.eiDelay = true;s->limit = 0; }
 
 //
@@ -454,7 +460,7 @@ INLINE int Z_OTDR(Z80LOCAL *s) { _OUTBlock(-1);REPEAT(B != 0); }
 //      guesses where a jump goes by where it is, so it is right more often than with one for all.
 //
 #define OP(n)   op_##n: case n:
-#define NEXT    { if (cycles >= s->limit) goto stopped; s->r++;opcode = FETCH(PC++);goto *where[opcode]; }
+#define NEXT    { if (cycles >= s->limit) goto stopped; s->r++;opcode = OPCODE(PC++);goto *where[opcode]; }
 
 // *******************************************************************************************
 //
@@ -533,18 +539,18 @@ int Z80ExecuteInstructions(int cyclesWanted) {
         //
         do {
             s->r++;
-            uint8_t opcode = FETCH(PC++);
+            uint8_t opcode = OPCODE(PC++);
             switch (opcode) {
                 #include "../src/z80_main.h"
                 OP(0xCB)                                                            // CB : bit instructions
-                    opcode = FETCH(PC++);s->r++;
+                    opcode = OPCODE(PC++);s->r++;
                     ea = HL;
                     switch (opcode) {
                         #include "../src/z80_cb.h"
                     }
                     break;
                 OP(0xED)                                                            // ED : the others
-                    opcode = FETCH(PC++);s->r++;
+                    opcode = OPCODE(PC++);s->r++;
                     switch (opcode) {
                         #include "../src/z80_ed.h"
                         default:
@@ -555,7 +561,7 @@ int Z80ExecuteInstructions(int cyclesWanted) {
                 OP(0xFD) {
                     Z80PAIR *xy = (opcode == 0xDD) ? &z80.ix : &z80.iy;
                     #define XY  (*xy)
-                    opcode = FETCH(PC++);s->r++;
+                    opcode = OPCODE(PC++);s->r++;
                     if (opcode == 0xCB) {                                           // DD CB d op
                         ea = (uint16_t)(XY.w + (int8_t)FETCH(PC));WZ = ea;
                         opcode = FETCH((uint16_t)(PC + 1));

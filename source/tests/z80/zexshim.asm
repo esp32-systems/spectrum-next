@@ -17,6 +17,7 @@
             db $ED,$91,$07,3                ; nextreg $07,3 : 28MHz
             db $ED,$91,$50,32               ; nextreg $50,32 : RAM at 0
             db $ED,$91,$51,33               ; nextreg $51,33
+            db $ED,$91,$22,4                ; nextreg $22,4 : no interrupts (ZEX turns them on)
             ld hl,program
             ld de,$0100
             ld bc,$3000
@@ -33,7 +34,7 @@
             jp $0100
 
 low:        xor a                           ; (This goes to 0)
-            out ($D3),a                     ; Finished
+            out ($D7),a                     ; Finished
 stop:       jr stop
             db 0
             jp $F000                        ; BDOS, high up, as the program puts its stack below it.
@@ -43,12 +44,12 @@ bdos:       ld a,c                          ; (This is moved, so it only has rel
             cp 2
             jr nz,text
             ld a,e
-            out ($D1),a
+            out ($D3),a
             ret
 text:       ld a,(de)
             cp '$'
             ret z
-            out ($D1),a
+            out ($D3),a
             inc de
             jr text
 bdosEnd:

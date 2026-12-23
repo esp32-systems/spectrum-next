@@ -205,18 +205,18 @@ Each phase ends with it working on the PC **and** built for the board, and from 
 ### 2. The Z80N
 
 - [x] The new instructions, made by `z80gen.py`.
-- [ ] NMI, with the Next's "stackless" kind ; RETI and RETN seen by the interrupts.
+- [x] NMI, with the Next's "stackless" kind ; RETI and RETN seen by the interrupts.
 - [x] Memory reads counted, for the 28MHz wait state.
-- [ ] **Done when** ZEXDOC and ZEXALL pass, and a test of every new instruction agrees with MAME and the FPGA source.
+- [x] **Done when** ZEXDOC and ZEXALL pass, and a test of every new instruction agrees with MAME and the FPGA source.
 
 ### 3. The machine : memory, NextREGs, ports
 
-- [ ] MMU, 128K, +3 and Pentagon paging, ROMs and alternate ROMs, configuration mode.
-- [ ] The NextREGs : reading, writing, soft and hard reset.
-- [ ] The ports, decoded as `ports.txt` says, with the registers that turn them off.
-- [ ] The four CPU speeds, the frame loop for each timing, ULA and line interrupts.
+- [x] MMU, 128K, +3 and Pentagon paging, ROMs and alternate ROMs, configuration mode.
+- [x] The NextREGs : reading, writing, soft and hard reset.
+- [x] The ports, decoded as `ports.txt` says, with the registers that turn them off.
+- [x] The four CPU speeds, the frame loop for each timing, ULA and line interrupts.
 - [ ] The debugger's and `control.py`'s machine parts : NextREGs, slots, any page.
-- [ ] Loading `.nex` and `.sna` (48K and 128K).
+- [x] Loading `.nex` and `.sna` (48K and 128K).
 - [ ] **Done when** a test program checks each memory, register and interrupt rule.
 
 ### 4. The ULA, keyboard and beeper : a Spectrum

@@ -249,7 +249,7 @@ class Generator(object):
                 return ("ea = FETCH16();PC += 2;%s = READ16(ea);WZ = ea + 1;" % self.rp(p),20)
             if z == 4: return ("NEG();",8)
             if z == 5: return ("RETI();" if y == 1 else "RETN(%s);" % ("true" if y == 0 else "false"),14)
-            if z == 6: return ("z80.im = %d;" % [0,0,1,2,0,0,1,2][y],8)
+            if z == 6: return ("IM(%d);" % [0,0,1,2,0,0,1,2][y],8)
             return [ ("z80.i = A;",9),("s->r = A;z80.r7 = A & 0x80;",9),
                      ("A = z80.i;LDAIR();",9),("A = (s->r & 0x7F) | z80.r7;LDAIR();",9),
                      ("RRD();",18),("RLD();",18),("",8),("",8) ][y]

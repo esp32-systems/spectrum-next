@@ -18,7 +18,9 @@
 //          -frames <n>         Run for n frames, then close
 //          -screenshot <file>  Save the display (a PPM file on the PC) when it closes
 //          -test <file>        Run a test program (a file on the PC) instead of the ROMs, at $8000. It
-//                              prints a character by port $D1, and ends with an exit code by $D3
+//                              prints a character by port $D3, and ends with an exit code by $D7
+//          -rom <file>         Load ROMs (a file in the storage), and be the machine they are for
+//          -load <file>        Load a .nex, .sna or .snx (a file in the storage), and start it
 //          -dump <file>        Save memory from $C000 up, as the Z80 sees it, when it closes
 //
 
@@ -32,6 +34,7 @@
 static uint32_t framesWanted = 0;                                                   // -frames, 0 for no limit
 static const char *pictureFile = NULL;                                              // -screenshot
 static const char *testFile = NULL;                                                 // -test
+static char *romFile = NULL,*loadFile = NULL;                                       // -rom, -load
 static const char *dumpFile = NULL;                                                 // -dump
 
 /**
@@ -45,6 +48,8 @@ static void _Options(void) {
         if (strcmp(option,"-frames") == 0) framesWanted = atoi(value);
         if (strcmp(option,"-screenshot") == 0) pictureFile = value;
         if (strcmp(option,"-test") == 0) testFile = value;
+        if (strcmp(option,"-rom") == 0) romFile = value;
+        if (strcmp(option,"-load") == 0) loadFile = value;
         if (strcmp(option,"-dump") == 0) dumpFile = value;
     }
 }
@@ -110,6 +115,8 @@ int MAINPROGRAM(void) {
     #ifdef CPU_DEBUGGER
     DBGSetIdle(CTLUpdate);                                                          // Commands work in the debugger too.
     #endif
+    if (romFile != NULL && !NXLoadROM(romFile,true)) { LOG("Can't load %s",romFile);return 1; }
+    if (loadFile != NULL && !NXLoadProgram(loadFile)) { LOG("Can't load %s",loadFile);return 1; }
     if (testFile != NULL && !_StartTest()) { LOG("Can't run %s",testFile);return 1; }
     LOG("Spectrum Next started");
     while (COMAppRunning()) {

@@ -34,14 +34,23 @@ void NXWriteMemory(uint16_t address,uint8_t data);
 uint8_t NXReadPort(int port);                                                       // 16 bits, as the Z80 does
 void NXWritePort(int port,uint8_t data);
 
+uint8_t *NXGetPage(int page);                                                       // 8K of the programs' pages, 0-223
+uint8_t *NXGetChip(void);                                                           // All 2MB of the memory chip
+uint8_t NXReadRegister(uint8_t reg);                                                // The NextREGs
+void NXWriteRegister(uint8_t reg,uint8_t data);
+bool NXPressNMI(bool drive);                                                        // The NMI button, or the Drive button
+
+bool NXLoadProgram(char *fileName);                                                 // .nex, .sna or .snx, and start it
+bool NXLoadROM(char *fileName,bool machine);                                        // machine : be what they are for, and start
+
 //
 //      Test programs. They can print a character, and end with an exit code, by ports the Next doesn't
 //      have. (Interrupts are off when one starts.)
 //
 #define NX_TEST_START       (0x8000)
 #define NX_TEST_SIZE        (0x8000)
-#define NX_TEST_PRINT       (0xD1)
-#define NX_TEST_EXIT        (0xD3)
+#define NX_TEST_PRINT       (0xD3)
+#define NX_TEST_EXIT        (0xD7)
 
 void NXStartTest(const uint8_t *data,int size);
 
