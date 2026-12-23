@@ -11,6 +11,8 @@ Where the facts in `hardware.md`, and the behaviour emulated, came from. No code
 | `nextreg.txt`, `ports.txt` | What each register and port does |
 | https://github.com/tomaz/zx-next-dev-guide (GNU Free Documentation License) | Explanations |
 | https://wiki.specnext.dev/, https://www.specnext.com/ | The Z80N's instructions, sprites, the DMA |
+| The FPGA's `audio/ym2149.vhd`, `turbosound.vhd`, `soundrive.vhd`, `audio_mixer.vhd` ; `input/membrane` and `ps2_mouse.v` | Sound, joysticks and the mouse |
+| https://github.com/MrKWatkins/ZXSpectrumNextTests | Test programs, and photographs of what a real Next shows. Run to compare, and not kept here |
 | MAME, `src/mame/sinclair/next` at `e025bfc` (BSD) | Comparison only. **None of its code is used** |
 
 ## Where they differ
@@ -36,7 +38,7 @@ Everything else is the owner's, from `aquarius-plus` at commit `2df5cfc`, except
 | | |
 | --- | --- |
 | `components/display/src/lt8912b.c`, `esp_lcd_lt8912b.h` | Espressif's HDMI bridge driver, Apache 2.0 (`LICENSE.lt8912b`) |
-| `components/z80/debugger/debugger_font.c` | The font, from the Neo6502 firmware, MIT |
+| `components/common/src/font.c` | The debugger's and menu's font, from the Neo6502 firmware, MIT |
 | TinyUSB, ESP-IDF, esp_codec_dev | Downloaded when building, not kept here |
 
 ## Other documents

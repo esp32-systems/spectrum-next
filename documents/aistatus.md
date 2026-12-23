@@ -12,13 +12,14 @@ It is modelled on `/aux/claude/aquarius-plus`, by the same owner, Paul Robson. R
 
 ## Where it is now
 
-- **Phases 1 to 3 are done, and 4 but for trying games** : the framework, the Z80N, the machine, and the ULA with keyboard and beeper. **Phase 5 is started** : the CPU has been measured on the board (`limits.md`), the other layers' drawing hasn't.
-- It runs on the PC and the board. On the board core 1 draws, from a queue (`next_video.c`).
-- The beeper hasn't been listened to. The devices that aren't there are empty functions in `source/components/next/src/next_empty.c`, declared in `next_devices.h`.
-- divMMC and Multiface are written but not tested. That is phase 8.
+- **Phases 1 to 11 are written.** It starts NextZXOS from a card image on the PC and the board, and runs its games. **Phases 12 and 13, the board's speed, are being worked on.**
+- On the board core 0 runs the machine and core 1 draws, from a queue (`next_video.c`). Lines are drawn by `next_paint.c`, which paints one layer over another ; `next_layers.c` does the few that need every layer at once.
+- `_RunLine()` in `next_machine.c` is the heart : it runs the Z80 up to whatever is next (an interrupt, the Copper, a CTC, the DMA). Time is in ticks of 28MHz from the start of the frame.
+- Nobody has listened to the sound, or used a real pad or mouse : tests measure them, with pretended USB devices.
+- `next_empty.c` has what is left that does nothing : the UARTs (WiFi and the Pi), and the FPGA's buttons.
 - The directory is a local git repository, not pushed anywhere.
 
-Tests, all in `source/tests` : `z80` (`make`, and `make zex`) and `machine` (`make`). They need z80asm, and `MAMEROMS` set to where MAME's boot ROM is (`scripts/mamecompare.py` says what it wants).
+Tests, all in `source/tests`, each with `make` : `z80` (and `make zex`), `machine`, `video` (random screens against a separate model), `sound`, `input` (pads, mouse, menu). `speed` measures the board. They need z80asm, and `MAMEROMS` set to where MAME's boot ROM is (`scripts/mamecompare.py` says what it wants).
 
 `plan.md` has a tickbox for each part, ticked when that part is finished and checked. It is the exact state.
 
@@ -33,8 +34,8 @@ Read in the source on 23rd December 2026 :
 Not checked :
 
 - What core 3.03.03 changes, beyond the one line about it on specnext.com.
-- That the test programs in the plan run, or what their licences allow.
-- Any speed on the board. The plan's expectations come from `aquarius-plus`'s measurements.
+- What the public test programs' licences allow. They were run from elsewhere, and aren't in the repository.
+- The developer guide's samples : they need the assembler sjasmplus, which isn't here.
 
 ## Traps
 
@@ -42,7 +43,8 @@ Not checked :
 - specnext.com's page of ports is for core 2.00.27, and is wrong in places for core 3 (the fallback colour, the ULA scroll registers, the AY modes). Use `nextreg.txt` and `ports.txt`.
 - `ports.txt` and `nextreg.txt` describe eight CTC channels. The FPGA has four.
 - MAME has no contention. Don't "correct" 3.5MHz timing to match it.
-- `aquarius-plus` changed its AY's counters to match its own FPGA. Check them against the Next's `ym2149.vhd`.
+- After a restart NextZXOS takes 13 seconds to reach its menu on the board. Keys typed sooner go astray.
+- `tests/video/layers.py` uses all the PC's processors and fixed ports : run one at a time.
 - On the board, large arrays go on the heap, not in static memory, or it fails while starting (`/aux/claude/c65-emulator/documents/hardware.md`).
 - `aquarius-plus` had uncommitted changes when this was written. Copy from a commit, and don't change anything there.
 
@@ -62,4 +64,4 @@ The same as `aquarius-plus`'s :
 
 ## What is left
 
-The rest of `plan.md`. Next : the last of phase 5, then phase 6, Layer 2, the tilemap and sprites.
+The rest of `plan.md` : the end of the board's speed (12 and 13), compatibility (14) and the documents (15).

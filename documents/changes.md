@@ -4,7 +4,39 @@ What has changed, newest first.
 
 ## 23rd December 2026
 
-### Phase 5, started : on the board
+### Phase 12, started : the board's speed
+
+- Lines are drawn by painting the layers over each other, sprites are worked out only when one changes, and the display's pixels are made a word at a time. Drawing takes about half as long.
+- When the machine is late, 30 frames a second are still drawn, not 10.
+- `control.py profile` says where either of the board's cores spends its time.
+- `source/tests/speed` : the Z80 alone (`speed.py`), and real programs (`programs.py`).
+
+### Phase 11 : the menu
+
+- Print Screen or F12 opens it : resets, NMI and Drive, loading programs, the SD cards, speed, 50 or 60Hz, a wide picture, volume, joystick types, mouse speed, network and time zone. They are kept in `specnext.cfg`.
+- F1, F3, F4, F8, F9 and F10 are the Next's own function keys.
+
+### Phase 10 : joysticks and the mouse
+
+- Two USB pads, as each of the Next's joystick types, and a Kempston mouse. Without a pad the numeric keypad is the left joystick.
+
+### Phase 9 : sound
+
+- Three AY or YM chips, the four DACs with all their ports, and the beeper. `-sound` saves it as a WAV file.
+- The Aquarius+'s AY isn't used any more : this one is written from the Next's.
+
+### Phase 8 : storage, and NextZXOS
+
+- An SD card, from an image file (`-sd`, or `next.img`), and the clock. NextZXOS starts, and loads and saves.
+- `control.py image` sends an image to the board, leaving out its empty parts. `scripts/sdimage.py` makes and changes them.
+
+### Phase 7 : the Copper, DMA and CTC
+
+### Phase 6 : Layer 2, the tilemap and sprites
+
+- Every layer, order and blend, checked by `source/tests/video` against a separate model, and by the public Next tests against photographs of a real one.
+
+### Phase 5 : on the board
 
 - Drawing is done by core 1, from a queue with copies of the registers and the ULA's bytes. 28MHz went from 0.55 to 2.4 times real speed, flat out.
 - The boot ROM starts on the board, and looks for its SD card.

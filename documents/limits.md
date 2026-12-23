@@ -17,21 +17,21 @@ Measured on 23rd December 2026, running ZEXDOC from PSRAM with the ULA's picture
 
 At 28MHz and real speed the machine takes 45% of core 0, and drawing the ULA 31% of core 1. ZEXDOC is small, so most of it stays in the cache : bigger programs will be slower. Phase 12 of `plan.md` measures real ones.
 
-**Drawing.** Measured on 23rd December 2026, by `source/tests/video/worst.py`, with every line different in each frame. There are 20ms for a frame at 50Hz, so anything above that shows fewer frames :
+**Drawing.** Measured by `source/tests/video/worst.py`, with every line different in each frame. There are 20ms for a frame at 50Hz, so anything above that shows fewer frames. The machine itself keeps its speed :
 
-| On the screen | Time to draw a frame |
-| --- | --- |
-| ULA | 21ms |
-| ULA, tilemap of 40 columns | 49ms |
-| ULA, tilemap of 80 | 80ms |
-| Layer 2, 256 across | 34ms |
-| Layer 2, 320 | 41ms |
-| Layer 2, 640 | 58ms |
-| ULA, 128 sprites | 37ms |
-| Layer 2 at 320, tilemap of 40, sprites | 70ms |
-| Everything, with Layer 2 and tilemap at 640 | 107ms |
+| On the screen | Time to draw a frame | Before phase 12 |
+| --- | --- | --- |
+| ULA | 12ms | 21ms |
+| ULA, tilemap of 40 columns | 21ms | 49ms |
+| ULA, tilemap of 80 | 35ms | 80ms |
+| Layer 2, 256 across | 18ms | 34ms |
+| Layer 2, 320 | 24ms | 41ms |
+| Layer 2, 640 | 37ms | 58ms |
+| ULA, 128 sprites | 17ms | 37ms |
+| Layer 2 at 320, tilemap of 40, sprites | 37ms | 70ms |
+| Everything, with Layer 2 and tilemap at 640 | 57ms | 107ms |
 
-This is before any work on its speed, which is phase 12's. Lines that haven't changed since the last frame aren't put on the display again, so many programs do better.
+Lines that haven't changed since the last frame aren't put on the display again, so many programs do better.
 
 The PC does all of it.
 
@@ -56,9 +56,9 @@ It follows core 3.02.05, the newest source found. The distribution of November 2
 
 - **Timing at 3.5MHz** : contention is worked out for each instruction, not each memory access. Border effects and loaders that need exact timing may be slightly out.
 - **50Hz on the board** : its display is always 60Hz, so one frame in five is shown twice, and scrolling isn't quite smooth. The Next's own 60Hz setting avoids it.
-- **The picture** : on the board the top and bottom 8 of the 256 lines aren't shown, unless the smaller picture is chosen in the menu.
+- **The picture** : on the board the top and bottom 8 of the 256 lines aren't shown, on the PC either.
 - **The SD card** is an image file, not the board's card itself. The file must be smaller than 4GB.
-- Print Screen is the emulator's menu, and Scroll Lock its debugger, so programs don't see them.
+- Print Screen (or F12) is the emulator's menu, and Scroll Lock its debugger, so programs don't see them.
 
 ## Comparing with MAME
 
