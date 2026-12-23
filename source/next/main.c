@@ -17,6 +17,9 @@
 //          -speed <n>          Run at n times the speed, 1-16 ; 0 is flat out
 //          -frames <n>         Run for n frames, then close
 //          -screenshot <file>  Save the display (a PPM file on the PC) when it closes
+//          -test <file>        Run a test program (a file on the PC) instead of the ROMs, at $8000. It
+//                              prints a character by port $D1, and ends with an exit code by $D3
+//          -dump <file>        Save memory from $C000 up, as the Z80 sees it, when it closes
 //
 
 #include "specnext.h"
@@ -28,6 +31,8 @@
 
 static uint32_t framesWanted = 0;                                                   // -frames, 0 for no limit
 static const char *pictureFile = NULL;                                              // -screenshot
+static const char *testFile = NULL;                                                 // -test
+static const char *dumpFile = NULL;                                                 // -dump
 
 /**
  * @brief      Read the command line (the runtime's ; the board has none).
@@ -39,6 +44,8 @@ static void _Options(void) {
         if (strcmp(option,"-speed") == 0) NXSetSpeed(atoi(value));
         if (strcmp(option,"-frames") == 0) framesWanted = atoi(value);
         if (strcmp(option,"-screenshot") == 0) pictureFile = value;
+        if (strcmp(option,"-test") == 0) testFile = value;
+        if (strcmp(option,"-dump") == 0) dumpFile = value;
     }
 }
 
@@ -60,6 +67,34 @@ static bool _SavePicture(void) {
 }
 
 /**
+ * @brief      Run -test's program.
+ *
+ * @return     false if it can't be read.
+ */
+static bool _StartTest(void) {
+    FILE *f = fopen(testFile,"rb");
+    if (f == NULL) return false;
+    uint8_t *program = malloc(NX_TEST_SIZE);
+    int size = (program == NULL) ? 0 : fread(program,1,NX_TEST_SIZE,f);
+    fclose(f);
+    if (size > 0) NXStartTest(program,size);
+    free(program);
+    return size > 0;
+}
+
+/**
+ * @brief      Save memory, for -dump.
+ *
+ * @return     false if it can't be.
+ */
+static bool _SaveMemory(void) {
+    FILE *f = fopen(dumpFile,"wb");
+    if (f == NULL) { LOG("Can't write %s",dumpFile);return false; }
+    for (int a = 0xC000;a < 0x10000;a++) fputc(NXReadMemory(a),f);
+    return fclose(f) == 0;
+}
+
+/**
  * @brief      Run the Next.
  *
  * @return     Never returns on the board.
@@ -75,6 +110,7 @@ int MAINPROGRAM(void) {
     #ifdef CPU_DEBUGGER
     DBGSetIdle(CTLUpdate);                                                          // Commands work in the debugger too.
     #endif
+    if (testFile != NULL && !_StartTest()) { LOG("Can't run %s",testFile);return 1; }
     LOG("Spectrum Next started");
     while (COMAppRunning()) {
         CTLUpdate();                                                                // Commands from the PC
@@ -83,5 +119,6 @@ int MAINPROGRAM(void) {
         COMUpdate();
     }
     if (pictureFile != NULL && !_SavePicture()) return 1;
+    if (dumpFile != NULL && !_SaveMemory()) return 1;
     return 0;
 }

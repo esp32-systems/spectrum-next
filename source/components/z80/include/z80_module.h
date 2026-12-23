@@ -36,7 +36,14 @@ typedef struct _Z80State {
     bool        eiDelay;                                                            // No interrupt after EI, until the next one
     bool        irq;                                                                // The interrupt line (held, level)
     bool        nmi;                                                                // NMI waiting (an edge)
-    uint8_t     vector;                                                             // On the data bus for IM 2 (and IM 0 : RST)
+    bool        stop;                                                               // Set by the machine : return after this
+                                                                                    // instruction
+    bool        waits;                                                              // Each byte read takes one more (28MHz)
+    bool        stackless;                                                          // An NMI keeps its return address here :
+    bool        stacklessReturn;                                                    // and one has
+    uint16_t    nmiReturn;
+    int         elapsed;                                                            // T-states run by this call, up to this
+                                                                                    // instruction (when the machine is called)
     uint64_t    totalCycles;                                                        // T-states since it started
     int         breakAddress[2];                                                    // Stop before these (the debugger), -1 none
     bool        breakEnabled;                                                       // Check them

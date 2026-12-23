@@ -18,6 +18,17 @@ Where the facts in `hardware.md`, and the behaviour emulated, came from. No code
 - The colour where everything is transparent is `$E3` after a reset. The page of ports on specnext.com, for an older core, says 0.
 - `ports.txt` describes eight CTC channels. There are four.
 
+## Where MAME differs
+
+Found by running the same program in both. The FPGA source says which is right : here, this emulator.
+
+| | MAME 0.289 | The FPGA |
+| --- | --- | --- |
+| `LDIX`, `LDDX`, `LDIRX`, `LDDRX`, `LDPIRX` | No flags change | The same flags as `LDI` (`I_BT` in `t80n.vhd`). What `LDPIRX` does to bits 3 and 5 isn't worked out |
+| `ADD HL,A` (and `DE`, `BC`) | Carry is kept | Carry is cleared |
+| `LDWS` | Carry is kept | Carry is set only if D becomes 0, as nothing preserves it |
+| `PIXELDN` at the last line | Carries into the top bits of H | They don't change |
+
 ## Code from elsewhere
 
 Everything else is the owner's, from `aquarius-plus` at commit `2df5cfc`, except :

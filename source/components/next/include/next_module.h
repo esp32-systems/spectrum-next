@@ -35,6 +35,17 @@ uint8_t NXReadPort(int port);                                                   
 void NXWritePort(int port,uint8_t data);
 
 //
+//      Test programs. They can print a character, and end with an exit code, by ports the Next doesn't
+//      have. (Interrupts are off when one starts.)
+//
+#define NX_TEST_START       (0x8000)
+#define NX_TEST_SIZE        (0x8000)
+#define NX_TEST_PRINT       (0xD1)
+#define NX_TEST_EXIT        (0xD3)
+
+void NXStartTest(const uint8_t *data,int size);
+
+//
 //      Running in real time (next_run.c)
 //
 #define NX_MAX_SPEED        (16)

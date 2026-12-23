@@ -50,7 +50,6 @@ void Z80Reset(void) {
     memset(&z80,0,sizeof(z80));
     z80.af.w = z80.bc.w = z80.de.w = z80.hl.w = z80.ix.w = z80.iy.w = z80.sp.w = 0xFFFF;
     z80.af_.w = z80.bc_.w = z80.de_.w = z80.hl_.w = 0xFFFF;
-    z80.vector = 0xFF;
     z80.totalCycles = total;
     z80.breakAddress[0] = b0;z80.breakAddress[1] = b1;z80.breakEnabled = be;
 }
@@ -196,9 +195,31 @@ static void _CB(uint8_t op,char *out,const char *target) {
     else sprintf(out,"%s %d,%s",x == 1 ? "BIT" : (x == 2 ? "RES" : "SET"),y,target);
 }
 
+//
+//      The Z80N's own : false if it isn't one.
+//
+static bool _Z80N(uint8_t op,char *out) {
+    static const struct { uint8_t op;const char *name; } simple[] = {
+        { 0x23,"SWAPNIB" },{ 0x24,"MIRROR A" },{ 0x28,"BSLA DE,B" },{ 0x29,"BSRA DE,B" },{ 0x2A,"BSRL DE,B" },
+        { 0x2B,"BSRF DE,B" },{ 0x2C,"BRLC DE,B" },{ 0x30,"MUL D,E" },{ 0x31,"ADD HL,A" },{ 0x32,"ADD DE,A" },
+        { 0x33,"ADD BC,A" },{ 0x90,"OUTINB" },{ 0x93,"PIXELDN" },{ 0x94,"PIXELAD" },{ 0x95,"SETAE" },
+        { 0x98,"JP (C)" },{ 0xA4,"LDIX" },{ 0xA5,"LDWS" },{ 0xAC,"LDDX" },{ 0xB4,"LDIRX" },{ 0xB6,"LDIRX*" },
+        { 0xB7,"LDPIRX" },{ 0xBC,"LDDRX" } };
+    for (unsigned i = 0;i < sizeof(simple) / sizeof(simple[0]);i++) {
+        if (simple[i].op == op) { strcpy(out,simple[i].name);return true; }
+    }
+    if (op == 0x27) { sprintf(out,"TEST $%02X",_Byte());return true; }
+    if (op >= 0x34 && op <= 0x36) { sprintf(out,"ADD %s,$%04X",rp[(0x36 - op)],_Word());return true; }
+    if (op == 0x8A) { int h = _Byte();sprintf(out,"PUSH $%04X",(h << 8) | _Byte());return true; }
+    if (op == 0x91) { int r = _Byte();sprintf(out,"NEXTREG $%02X,$%02X",r,_Byte());return true; }
+    if (op == 0x92) { sprintf(out,"NEXTREG $%02X,A",_Byte());return true; }
+    return false;
+}
+
 static void _ED(uint8_t op,char *out) {
     int x = op >> 6,y = (op >> 3) & 7,z = op & 7,p = y >> 1,q = y & 1;
     if (x == 2 && z <= 3 && y >= 4) { strcpy(out,blk[y-4][z]);return; }
+    if (_Z80N(op,out)) return;
     if (x != 1) { strcpy(out,"NOP*");return; }
     switch (z) {
         case 0: if (y == 6) strcpy(out,"IN F,(C)"); else sprintf(out,"IN %s,(C)",r8[y]);break;

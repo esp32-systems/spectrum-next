@@ -18,18 +18,69 @@
 #           z80_index.h     DD and FD prefixed (IX or IY, as XY) : those that don't use HL,
 #                           H, L or (HL) are not there, and run as unprefixed (default)
 #           z80_cb.h        CB prefixed (and DD CB / FD CB, with the address worked out)
-#           z80_ed.h        ED prefixed
+#           z80_ed.h        ED prefixed, with the Z80N's own
 #
 #       The opcodes are decoded by their fields, x (bits 7-6), y (5-3), z (2-0), p (y >> 1)
 #       and q (y & 1), as in "Decoding Z80 Opcodes" (Cristian Dinu, z80.info). Each case
-#       adds its T-states to `cycles`.
+#       adds its T-states to `cycles`, by TS(T-states,memory reads) : at 28MHz each read, of the
+#       instruction or by it, is a T-state longer.
 #
 
-import sys,os
+import sys,os,re
 
 CC = [ "!(F & FZ)","(F & FZ)","!(F & FC)","(F & FC)","!(F & FP)","(F & FP)","!(F & FS)","(F & FS)" ]
 ALU = [ "ADD8","ADC8","SUB8","SBC8","AND8","XOR8","OR8","CP8" ]
 ROT = [ "RLC8","RRC8","RL8","RR8","SLA8","SRA8","SLL8","SRL8" ]
+
+#
+#       The Z80N's instructions, by the byte after ED : code and T-states. (LDDRX steps DE up, as LDIRX
+#       does. $B6 was to be LDIRSCALE, but is an LDIRX in the FPGA.)
+#
+Z80N = {
+    0x23:("A = (A << 4) | (A >> 4);",8),                                            # SWAPNIB
+    0x24:("A = MIRROR(A);",8),                                                      # MIRROR A
+    0x27:("F = z80SZP[A & FETCH(PC++)] | FH;",11),                                  # TEST n
+    0x28:("DE = (B & 16) ? 0 : DE << (B & 15);",8),                                 # BSLA DE,B
+    0x29:("DE = (int16_t)DE >> ((B & 16) ? 15 : (B & 15));",8),                     # BSRA DE,B
+    0x2A:("DE = (B & 16) ? 0 : DE >> (B & 15);",8),                                 # BSRL DE,B
+    0x2B:("DE = (B & 16) ? 0xFFFF : ~((uint16_t)~DE >> (B & 15));",8),              # BSRF DE,B
+    0x2C:("DE = (DE << (B & 15)) | (DE >> ((16 - B) & 15));",8),                    # BRLC DE,B
+    0x30:("DE = D * E;",8),                                                         # MUL D,E
+    0x31:("HL += A;F &= ~FC;",8),                                                   # ADD HL,A
+    0x32:("DE += A;F &= ~FC;",8),                                                   # ADD DE,A
+    0x33:("BC += A;F &= ~FC;",8),                                                   # ADD BC,A
+    0x34:("HL += FETCH16();PC += 2;",16),                                           # ADD HL,nn
+    0x35:("DE += FETCH16();PC += 2;",16),                                           # ADD DE,nn
+    0x36:("BC += FETCH16();PC += 2;",16),                                           # ADD BC,nn
+    0x8A:("ea = FETCH16();PC += 2;PUSH((ea << 8) | (ea >> 8));",23),                # PUSH nn (high byte first)
+    0x90:("OUTPORT(BC,READ(HL));HL++;",16),                                         # OUTINB
+    0x91:("ea = FETCH16();PC += 2;NEXTREG(ea & 0xFF,ea >> 8);",20),                 # NEXTREG r,n
+    0x92:("NEXTREG(FETCH(PC++),A);",17),                                            # NEXTREG r,A
+    0x93:("HL = PIXELDN(HL);",8),                                                   # PIXELDN
+    0x94:("HL = 0x4000 | ((D & 0xC0) << 5) | ((D & 7) << 8) | ((D & 0x38) << 2) | (E >> 3);",8), # PIXELAD
+    0x95:("A = 0x80 >> (E & 7);",8),                                                # SETAE
+    0x98:("PC = (PC & 0xC000) | (INPORT(BC) << 6);",13),                            # JP (C)
+    0xA4:("LDX(HL,1);",16),                                                         # LDIX
+    0xA5:("LDWS();",14),                                                            # LDWS
+    0xAC:("LDX(HL,-1);",16),                                                        # LDDX
+    0xB4:("LDX(HL,1);REPEATBC();",16),                                              # LDIRX
+    0xB6:("LDX(HL,1);REPEATBC();",16),
+    0xB7:("LDX((HL & 0xFFF8) | (E & 7),0);REPEATBC();",16),                         # LDPIRX
+    0xBC:("LDX(HL,-1);REPEATBC();",16),                                             # LDDRX
+}
+
+#
+#       How many bytes an instruction's code reads. What it might not do comes after "if", in
+#       brackets : only a return on a condition reads anything there, and adds its own.
+#
+READS = { "FETCH(":1,"FETCH16(":2,"READ(":1,"READ16(":2,"POP(":2,"POPAF(":2,"RETN(":2,"RETI(":2,"RRD(":1,"RLD(":1,
+          "LDX(":1,"LDWS(":1 }
+for name in [ "LDI","LDD","LDIR","LDDR","CPI","CPD","CPIR","CPDR","OUTI","OUTD","OTIR","OTDR" ]:
+    READS[name + "("] = 1
+
+def reads(code):
+    code = code.replace("{ PC = POP();WZ = PC;cycles += TS(6,2); }","")
+    return sum(READS.get(word,0) for word in re.findall(r"\w+\(",code))
 
 class Generator(object):
     def __init__(self,indexed):
@@ -120,7 +171,7 @@ class Generator(object):
             return ("%s(%s);" % (ALU[y],self.reg(z)),4)
         # x == 3
         if z == 0:
-            return None if ix else ("if (%s) { PC = POP();WZ = PC;cycles += 6; }" % CC[y],5)
+            return None if ix else ("if (%s) { PC = POP();WZ = PC;cycles += TS(6,2); }" % CC[y],5)
         if z == 1:
             if q == 0:
                 if ix and p != 2: return None
@@ -197,7 +248,7 @@ class Generator(object):
                 if q == 0: return ("ea = FETCH16();PC += 2;WRITE16(ea,%s);WZ = ea + 1;" % self.rp(p),20)
                 return ("ea = FETCH16();PC += 2;%s = READ16(ea);WZ = ea + 1;" % self.rp(p),20)
             if z == 4: return ("NEG();",8)
-            if z == 5: return ("RETN();",14)
+            if z == 5: return ("RETI();" if y == 1 else "RETN(%s);" % ("true" if y == 0 else "false"),14)
             if z == 6: return ("z80.im = %d;" % [0,0,1,2,0,0,1,2][y],8)
             return [ ("z80.i = A;",9),("s->r = A;z80.r7 = A & 0x80;",9),
                      ("A = z80.i;LDAIR();",9),("A = (s->r & 0x7F) | z80.r7;LDAIR();",9),
@@ -206,25 +257,26 @@ class Generator(object):
             name = [ [ "LDI","CPI","INI","OUTI" ],[ "LDD","CPD","IND","OUTD" ],
                      [ "LDIR","CPIR","INIR","OTIR" ],[ "LDDR","CPDR","INDR","OTDR" ] ][y-4][z]
             return ("cycles += %s();" % name,16)
-        return None
+        return Z80N.get(op)
 
-def write(fileName,title,cases,form = "case 0x%02X: %s cycles += %d;break;\n"):
+def write(fileName,title,cases,opcodes,form = "case 0x%02X: %s cycles += TS(%d,%d);break;\n"):
+    """Write a file of cases, whose opcodes take a number of bytes, all read."""
     with open(fileName,"w") as h:
         h.write("//\n//      %s : made by scripts/z80gen.py, do not edit.\n//\n" % title)
         for op,code in cases:
             if code is not None:
-                h.write(form % (op,code[0],code[1]))
+                h.write(form % (op,code[0],code[1],opcodes + reads(code[0])))
 
 out = sys.argv[1] if len(sys.argv) > 1 else "."
 plain,index = Generator(False),Generator(True)
-write(os.path.join(out,"z80_main.h"),"Unprefixed instructions",[ (op,plain.main(op)) for op in range(256) ],
-      "OP(0x%02X) %s cycles += %d;NEXT;\n")
+write(os.path.join(out,"z80_main.h"),"Unprefixed instructions",[ (op,plain.main(op)) for op in range(256) ],1,
+      "OP(0x%02X) %s cycles += TS(%d,%d);NEXT;\n")
 with open(os.path.join(out,"z80_labels.h"),"w") as h:
     h.write("//\n//      Where each unprefixed instruction is : made by scripts/z80gen.py, do not edit.\n//\n")
     for op in range(0,256,8):
         h.write(",".join("&&op_0x%02X" % n for n in range(op,op + 8)) + ("," if op < 248 else "") + "\n")
 write(os.path.join(out,"z80_index.h"),"DD/FD prefixed instructions (the prefix's 4 T-states included)",
-      [ (op,(lambda c: None if c is None else (c[0],c[1] + 4))(index.main(op))) for op in range(256) ])
-write(os.path.join(out,"z80_cb.h"),"CB prefixed instructions",[ (op,plain.cb(op)) for op in range(256) ])
-write(os.path.join(out,"z80_indexcb.h"),"DD CB / FD CB prefixed instructions",[ (op,plain.indexcb(op)) for op in range(256) ])
-write(os.path.join(out,"z80_ed.h"),"ED prefixed instructions",[ (op,plain.ed(op)) for op in range(256) ])
+      [ (op,(lambda c: None if c is None else (c[0],c[1] + 4))(index.main(op))) for op in range(256) ],2)
+write(os.path.join(out,"z80_cb.h"),"CB prefixed instructions",[ (op,plain.cb(op)) for op in range(256) ],2)
+write(os.path.join(out,"z80_indexcb.h"),"DD CB / FD CB prefixed instructions",[ (op,plain.indexcb(op)) for op in range(256) ],4)
+write(os.path.join(out,"z80_ed.h"),"ED prefixed instructions",[ (op,plain.ed(op)) for op in range(256) ],2)

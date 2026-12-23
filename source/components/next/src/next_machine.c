@@ -39,7 +39,12 @@ uint8_t NXReadMemory(uint16_t address) { return _Read(address); }
 void NXWriteMemory(uint16_t address,uint8_t data) { _Write(address,data); }
 
 static uint8_t _In(uint16_t port) { return 0xFF; }
-static void _Out(uint16_t port,uint8_t data) { }
+static bool testing = false;                                                        // A test program has two ports more
+
+static void _Out(uint16_t port,uint8_t data) {
+    if (testing && (port & 0xFF) == NX_TEST_PRINT) { fputc(data,stdout);fflush(stdout); }
+    if (testing && (port & 0xFF) == NX_TEST_EXIT) SYSExit(data);
+}
 
 uint8_t NXReadPort(int port) { return _In(port); }
 void NXWritePort(int port,uint8_t data) { _Out(port,data); }
@@ -49,6 +54,10 @@ void NXWritePort(int port,uint8_t data) { _Out(port,data); }
 #define Z80_WRITE(a,d)      _Write(a,d)
 #define Z80_IN(p)           _In(p)
 #define Z80_OUT(p,d)        _Out(p,d)
+#define Z80_NEXTREG(r,d)
+#define Z80_RETN()
+#define Z80_RETI()
+#define Z80_ACKNOWLEDGE()   (0xFF)
 #include "z80_execute.h"
 
 #ifdef CPU_DEBUGGER
@@ -93,6 +102,18 @@ void NXReset(bool hard) {
     Z80SetIRQ(false);
     cyclesOver = 0;
     NXRedrawAll();
+}
+
+/**
+ * @brief      Run a test program : it is put at NX_TEST_START, and started there.
+ *
+ * @param[in]  data  The program
+ * @param[in]  size  Its size in bytes
+ */
+void NXStartTest(const uint8_t *data,int size) {
+    testing = true;
+    for (int i = 0;i < size && i < NX_TEST_SIZE;i++) NXWriteMemory(NX_TEST_START + i,data[i]);
+    z80.pc = NX_TEST_START;
 }
 
 int NXFrameTicks(void) { return LINES * LINE_TICKS; }

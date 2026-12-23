@@ -198,15 +198,15 @@ Each phase ends with it working on the PC **and** built for the board, and from 
 - [x] `aquarius-plus`'s framework copied and renamed, without its machine.
 - [x] `hardware.md`, in full, from branch `30205` : every NextREG and port, with reset values.
 - [x] `sources.md` : where each fact came from.
-- [ ] MAME running a Next : the boot ROM, an SD card image, a picture saved by a script.
+- [x] MAME running a Next : the boot ROM, an SD card image, a picture saved by a script. (0.289 does, whatever it says about checksums. The distribution's emulator image needs copying to a proper FAT32 one first : `source/scripts/sdimage.py`.)
 - [x] **Done when** an empty machine opens a window on the PC,
 - [x] and starts on the board.
 
 ### 2. The Z80N
 
-- [ ] The new instructions, made by `z80gen.py`.
+- [x] The new instructions, made by `z80gen.py`.
 - [ ] NMI, with the Next's "stackless" kind ; RETI and RETN seen by the interrupts.
-- [ ] Memory reads counted, for the 28MHz wait state.
+- [x] Memory reads counted, for the 28MHz wait state.
 - [ ] **Done when** ZEXDOC and ZEXALL pass, and a test of every new instruction agrees with MAME and the FPGA source.
 
 ### 3. The machine : memory, NextREGs, ports

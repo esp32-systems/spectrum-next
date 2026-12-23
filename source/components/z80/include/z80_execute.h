@@ -16,6 +16,12 @@
 //          Z80_FETCH(a)        Read an opcode or operand (may be Z80_READ)
 //          Z80_IN(p)           Read an I/O port (p is the 16 bit port, BC or A:n)
 //          Z80_OUT(p,d)        Write an I/O port
+//          Z80_NEXTREG(r,d)    Write a NextREG (the Z80N's NEXTREG)
+//          Z80_RETN()          A RETN (ED 45) has finished, though not the other forms of it
+//          Z80_RETI()          The same for RETI
+//          Z80_ACKNOWLEDGE()   An interrupt is being taken : the vector, for IM 2
+//
+//      During any of those z80.elapsed is the T-states run before this instruction.
 //
 //      Written from the Z80's documentation (Zilog's Z80 CPU User Manual, and "The
 //      Undocumented Z80 Documented" by Sean Young for the flags' bits 3 and 5 and MEMPTR).
@@ -62,8 +68,13 @@ typedef struct {
     uint16_t pc;
     uint8_t a,f;
     unsigned r;
-    int limit;                                                                      // Stop when this many T-states are run
+    int count;                                                                      // T-states run
+    int limit;                                                                      // Stop when there are this many
+    int waits;                                                                      // -1 if a read takes one more, else 0
 } Z80LOCAL;
+
+#define cycles          (s->count)
+#define TS(t,reads)     ((t) + (s->waits & (reads)))                                // An instruction's T-states
 
 #define INLINE static inline __attribute__((always_inline))
 
@@ -75,6 +86,8 @@ typedef struct {
 #define WRITE16(...)     Z_WRITE16(s,##__VA_ARGS__)
 #define INPORT(...)      Z_INPORT(s,##__VA_ARGS__)
 #define OUTPORT(...)     Z_OUTPORT(s,##__VA_ARGS__)
+#define NEXTREG(...)     Z_NEXTREG(s,##__VA_ARGS__)
+#define _Attention(...)  Z__Attention(s,##__VA_ARGS__)
 #define PUSH(...)        Z_PUSH(s,##__VA_ARGS__)
 #define POP(...)         Z_POP(s,##__VA_ARGS__)
 #define ADD8(...)        Z_ADD8(s,##__VA_ARGS__)
@@ -118,6 +131,9 @@ typedef struct {
 #define HALT(...)        Z_HALT(s,##__VA_ARGS__)
 #define EI(...)          Z_EI(s,##__VA_ARGS__)
 #define RETN(...)        Z_RETN(s,##__VA_ARGS__)
+#define RETI(...)        Z_RETI(s,##__VA_ARGS__)
+#define LDX(...)         Z_LDX(s,##__VA_ARGS__)
+#define LDWS(...)        Z_LDWS(s,##__VA_ARGS__)
 #define _LDBlock(...)    Z__LDBlock(s,##__VA_ARGS__)
 #define _CPBlock(...)    Z__CPBlock(s,##__VA_ARGS__)
 #define _IOFlags(...)    Z__IOFlags(s,##__VA_ARGS__)
@@ -146,11 +162,15 @@ INLINE void Z_WRITE(Z80LOCAL *s,uint16_t a,uint8_t d) { Z80_WRITE(a,d); }
 INLINE uint16_t Z_FETCH16(Z80LOCAL *s) { return FETCH(PC) | (FETCH((uint16_t)(PC + 1)) << 8); }
 INLINE uint16_t Z_READ16(Z80LOCAL *s,uint16_t a) { return READ(a) | (READ((uint16_t)(a + 1)) << 8); }
 INLINE void Z_WRITE16(Z80LOCAL *s,uint16_t a,uint16_t d) { WRITE(a,d & 0xFF);WRITE((uint16_t)(a + 1),d >> 8); }
-INLINE uint8_t Z_INPORT(Z80LOCAL *s,uint16_t p) { return Z80_IN(p); }
-INLINE void Z_OUTPORT(Z80LOCAL *s,uint16_t p,uint8_t d) {
-    Z80_OUT(p,d);
-    if (z80.irq | z80.halted) s->limit = 0;                                         // It might have asked for an interrupt.
+INLINE void Z__Attention(Z80LOCAL *s) { if (z80.irq | z80.nmi | z80.stop) s->limit = 0; }
+INLINE uint8_t Z_INPORT(Z80LOCAL *s,uint16_t p) {
+    z80.elapsed = cycles;
+    uint8_t d = Z80_IN(p);
+    _Attention();                                                                   // It might have asked for an interrupt.
+    return d;
 }
+INLINE void Z_OUTPORT(Z80LOCAL *s,uint16_t p,uint8_t d) { z80.elapsed = cycles;Z80_OUT(p,d);_Attention(); }
+INLINE void Z_NEXTREG(Z80LOCAL *s,uint8_t r,uint8_t d) { z80.elapsed = cycles;Z80_NEXTREG(r,d);_Attention(); }
 INLINE void Z_PUSH(Z80LOCAL *s,uint16_t v) { SP -= 2;WRITE16(SP,v); }
 INLINE uint16_t Z_POP(Z80LOCAL *s) { uint16_t v = READ16(SP);SP += 2;return v; }
 
@@ -318,7 +338,23 @@ INLINE void Z_EXX(Z80LOCAL *s) {
 }
 INLINE void Z_HALT(Z80LOCAL *s) { z80.halted = true;s->limit = 0; }
 INLINE void Z_EI(Z80LOCAL *s) { z80.iff1 = z80.iff2 = z80.eiDelay = true;s->limit = 0; }
-INLINE void Z_RETN(Z80LOCAL *s) { PC = POP();WZ = PC;z80.iff1 = z80.iff2;s->limit = 0; }
+
+//
+//      After a stackless NMI, RETN has the address that was kept, not the one on the stack. The other
+//      hardware only sees ED 45 (seen), not RETN's other opcodes.
+//
+INLINE void Z_RETN(Z80LOCAL *s,bool seen) {
+    PC = POP();
+    if (z80.stacklessReturn) { PC = z80.nmiReturn;z80.stacklessReturn = false; }
+    WZ = PC;z80.iff1 = z80.iff2;s->limit = 0;
+    z80.elapsed = cycles;
+    if (seen) { Z80_RETN(); }
+}
+INLINE void Z_RETI(Z80LOCAL *s) {
+    PC = POP();WZ = PC;z80.iff1 = z80.iff2;s->limit = 0;
+    z80.elapsed = cycles;
+    Z80_RETI();
+}
 
 // *******************************************************************************************
 //
@@ -366,6 +402,36 @@ INLINE void Z__OUTBlock(Z80LOCAL *s,int dir) {
 
 #define REPEAT(cond)    if (cond) { PC -= 2;WZ = PC + 1;return 5; } return 0;
 
+//
+//      The Z80N's : LDIX and the rest don't write a byte that is the same as A. DE always goes up.
+//
+INLINE void Z_LDX(Z80LOCAL *s,uint16_t from,int dir) {
+    uint8_t v = READ(from);
+    if (v != A) WRITE(DE,v);
+    HL += dir;DE++;BC--;
+    uint8_t n = v + A;
+    F = (F & (FS | FZ | FC)) | (BC ? FP : 0) | (n & FX) | ((n << 4) & FY);
+}
+#define REPEATBC()      if (BC != 0) { PC -= 2;WZ = PC + 1;cycles += 5; }
+
+INLINE void Z_LDWS(Z80LOCAL *s) {                                                   // Down a column of Layer 2
+    WRITE(DE,READ(HL));
+    L++;D++;
+    F = z80Inc[D] | (D == 0 ? FC : 0);
+}
+
+INLINE uint8_t MIRROR(uint8_t v) {
+    v = (v << 4) | (v >> 4);
+    v = ((v & 0x33) << 2) | ((v >> 2) & 0x33);
+    return ((v & 0x55) << 1) | ((v >> 1) & 0x55);
+}
+
+INLINE uint16_t PIXELDN(uint16_t a) {                                               // The byte below, on the ULA's screen
+    if ((a & 0x0700) != 0x0700) return a + 0x0100;
+    if ((a & 0x00E0) != 0x00E0) return (a & 0xF8FF) + 0x0020;
+    return (a & 0xE01F) | ((a + 0x0800) & 0x1800);
+}
+
 INLINE int Z_LDI(Z80LOCAL *s) { _LDBlock(1);return 0; }
 INLINE int Z_LDD(Z80LOCAL *s) { _LDBlock(-1);return 0; }
 INLINE int Z_LDIR(Z80LOCAL *s) { _LDBlock(1);REPEAT(BC != 0); }
@@ -402,25 +468,28 @@ INLINE int Z_OTDR(Z80LOCAL *s) { _OUTBlock(-1);REPEAT(B != 0); }
  * @return     T-states it took, 0 if none.
  */
 INLINE int _Z80Interrupt(Z80LOCAL *s) {
+    z80.elapsed = cycles;
     if (z80.nmi) {
         z80.nmi = false;
         z80.halted = false;
         z80.iff1 = false;
         s->r++;
-        PUSH(PC);PC = 0x0066;WZ = PC;
+        if (z80.stackless) { SP -= 2;z80.stacklessReturn = true; } else PUSH(PC);
+        z80.nmiReturn = PC;
+        PC = 0x0066;WZ = PC;
         return 11;
     }
     if (!z80.irq || !z80.iff1 || z80.eiDelay) return 0;
     z80.halted = false;
     z80.iff1 = z80.iff2 = false;
     s->r++;
+    uint8_t vector = Z80_ACKNOWLEDGE();
+    PUSH(PC);
     if (z80.im == 2) {
-        PUSH(PC);
-        PC = READ16((z80.i << 8) | z80.vector);WZ = PC;
-        return 19;
+        PC = READ16((z80.i << 8) | vector);WZ = PC;
+        return TS(19,2);
     }
-    PUSH(PC);                                                                       // IM 1, and IM 0 : the bus is $FF, RST 38
-    PC = (z80.im == 1) ? 0x38 : (z80.vector & 0x38);WZ = PC;
+    PC = 0x38;WZ = PC;                                                              // IM 1, and IM 0 : the bus is $FF, RST 38
     return 13;
 }
 
@@ -434,20 +503,22 @@ INLINE int _Z80Interrupt(Z80LOCAL *s) {
 int Z80ExecuteInstructions(int cyclesWanted) {
     Z80LOCAL local = { .pc = z80.pc,.a = z80.af.b.h,.f = z80.af.b.l,.r = z80.r };
     Z80LOCAL *s = &local;
-    int cycles = 0;
     uint16_t ea;
     static const void *const labels[256] = {
         #include "../src/z80_labels.h"
     };
     const void *const *where = labels;
     __asm__("" : "+r"(where));                                                      // (Kept in a register, not made each time.)
-    while (cycles < cyclesWanted) {
+    z80.stop = false;
+    while (cycles < cyclesWanted && !z80.stop) {
         if (z80.irq | z80.nmi) cycles += _Z80Interrupt(s);
         s->limit = cyclesWanted;
+        s->waits = z80.waits ? -1 : 0;
         if (z80.eiDelay) { z80.eiDelay = false;s->limit = 0; }                      // After EI : just one instruction
         if (z80.halted) {                                                           // HALT : NOPs, to the end
-            int n = (cyclesWanted - cycles + 3) / 4;                                // (an interrupt can only come
-            s->r += n;cycles += n * 4;                                              // between calls).
+            int t = TS(4,1);                                                        // (an interrupt can only come
+            int n = (cyclesWanted - cycles + t - 1) / t;                            // between calls).
+            s->r += n;cycles += n * t;
             break;
         }
         #ifdef CPU_DEBUGGER
@@ -477,7 +548,7 @@ int Z80ExecuteInstructions(int cyclesWanted) {
                     switch (opcode) {
                         #include "../src/z80_ed.h"
                         default:
-                            cycles += 8;break;                                      // (NOP)
+                            cycles += TS(8,2);break;                                // (NOP)
                     }
                     break;
                 OP(0xDD)                                                            // DD and FD : IX and IY
@@ -497,7 +568,7 @@ int Z80ExecuteInstructions(int cyclesWanted) {
                     switch (opcode) {
                         #include "../src/z80_index.h"
                         default:                                                    // Not indexed : the prefix is
-                            cycles += 4;                                            // a NOP, the instruction runs
+                            cycles += TS(4,1);                                      // a NOP, the instruction runs
                             PC--;s->r--;                                            // as it is next time round.
                             break;
                     }
@@ -513,6 +584,7 @@ int Z80ExecuteInstructions(int cyclesWanted) {
     return cycles;
 }
 
+#undef cycles
 #undef A
 #undef F
 #undef B
