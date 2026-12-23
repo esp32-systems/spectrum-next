@@ -11,7 +11,7 @@
 //
 //      NextZXOS loads these itself, from its card. This is for running one without it. What the
 //      registers are for a .nex is from the distribution's own loader (src/asm/nexload on the card).
-//      A program that then uses NextZXOS, to load more, won't work.
+//      A program that then uses NextZXOS, to load more, won't work. Most need the ROMs loaded first.
 //
 
 #include <string.h>
@@ -79,6 +79,15 @@ static void _Prepare(int machine) {
     NXMapAll();
     memset(nx.bank5,0,0x1B00);
     _Palettes();                                                                    // (The firmware sets these.)
+}
+
+/**
+ * @brief      Have the +3's ROM 3, 48K BASIC, there, as it is when NextZXOS starts a program. (The ROMs
+ *             have to have been loaded.)
+ */
+static void _BasicROM(void) {
+    NXPortWrite(0x1FFD,4);
+    NXPortWrite(0x7FFD,0x10);
 }
 
 // *******************************************************************************************
@@ -162,6 +171,7 @@ static bool _LoadNex(int32_t handle) {
         int bank = (i < 8) ? first[i] : i;
         if (header[18 + bank] && !_ReadBank(handle,bank)) return false;
     }
+    _BasicROM();
     NXRegisterWrite(0x56,header[139] * 2);
     NXRegisterWrite(0x57,header[139] * 2 + 1);
     z80.sp.w = header[12] | (header[13] << 8);
@@ -193,6 +203,7 @@ static bool _LoadSna(int32_t handle,int size,bool next) {
         if (FSSeek(handle,SNA_SIZE) < 0 || FSRead(handle,more,4) != 4) return false; // part, and the paging after it.
         FSSeek(handle,SNA_HEADER);
     }
+    if (next) _BasicROM();
     int top = more[2] & 7;
     if (!_ReadBank(handle,5) || !_ReadBank(handle,2) || !_ReadBank(handle,top)) return false;
     if (big) {
