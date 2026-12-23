@@ -204,6 +204,9 @@ static bool _LoadSna(int32_t handle,int size,bool next) {
         FSSeek(handle,SNA_HEADER);
     }
     if (next) _BasicROM();
+    else if (!big && nx.sram[SRAM_ROM + 1] != 0xAF) {                               // The first ROM isn't 48K BASIC, so this is
+        nx.machine = MACHINE_PLUS3;NXMapAll();_BasicROM();                          // the +3's.
+    }
     int top = more[2] & 7;
     if (!_ReadBank(handle,5) || !_ReadBank(handle,2) || !_ReadBank(handle,top)) return false;
     if (big) {

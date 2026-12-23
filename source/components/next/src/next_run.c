@@ -10,6 +10,7 @@
 // *******************************************************************************************
 
 #include "next_module_local.h"
+#include "next_devices.h"
 #include "sound_module.h"
 #ifdef CPU_DEBUGGER
 #include "z80_debugger.h"
@@ -92,6 +93,7 @@ bool KEEPINRAM(NXUpdate)(void) {
         if (now - lastDrawn >= 100000) draw = true;                                 // always show 10 a second.
     }
     if (speed != 1) draw = now - lastDrawn >= SEEN_US;
+    if (!NXVideoReady()) draw = false;                                              // The machine never waits for the picture
     if (drawNext) { drawNext = false;draw = true; }
     #ifdef CPU_DEBUGGER
     static bool wasShowing = false;                                                 // The debugger's screen is on the display :

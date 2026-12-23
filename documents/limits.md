@@ -17,7 +17,23 @@ Measured on 23rd December 2026, running ZEXDOC from PSRAM with the ULA's picture
 
 At 28MHz and real speed the machine takes 45% of core 0, and drawing the ULA 31% of core 1. ZEXDOC is small, so most of it stays in the cache : bigger programs will be slower. Phase 12 of `plan.md` measures real ones.
 
-The PC is expected to do all of it.
+**Drawing.** Measured on 23rd December 2026, by `source/tests/video/worst.py`, with every line different in each frame. There are 20ms for a frame at 50Hz, so anything above that shows fewer frames :
+
+| On the screen | Time to draw a frame |
+| --- | --- |
+| ULA | 21ms |
+| ULA, tilemap of 40 columns | 49ms |
+| ULA, tilemap of 80 | 80ms |
+| Layer 2, 256 across | 34ms |
+| Layer 2, 320 | 41ms |
+| Layer 2, 640 | 58ms |
+| ULA, 128 sprites | 37ms |
+| Layer 2 at 320, tilemap of 40, sprites | 70ms |
+| Everything, with Layer 2 and tilemap at 640 | 107ms |
+
+This is before any work on its speed, which is phase 12's. Lines that haven't changed since the last frame aren't put on the display again, so many programs do better.
+
+The PC does all of it.
 
 ## Core version
 

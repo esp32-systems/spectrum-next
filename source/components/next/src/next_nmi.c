@@ -14,6 +14,7 @@
 //
 
 #include "next_module_local.h"
+#include "next_devices.h"
 #include "z80_module.h"
 
 //
@@ -83,6 +84,7 @@ static void _CheckNMI(void) {
     if (nx.nmiCause == NMI_NONE || !nx.nmiFetched) return;
     if (nx.nmiCause == NMI_MULTIFACE ? nx.mfActive : (nx.automap || nx.driveButton)) return;
     nx.nmiCause = NMI_NONE;
+    NXDMAWake();
     NXTrapsChanged();
 }
 

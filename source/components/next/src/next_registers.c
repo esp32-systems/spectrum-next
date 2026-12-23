@@ -122,6 +122,7 @@ uint8_t NXULAPlusRead(void) {
 // *******************************************************************************************
 
 uint8_t NXRegisterRead(uint8_t reg) {
+    if (reg == 0x20 || reg == 0xC9) NXCTCUpdate(NXTime());                          // What has happened, up to now
     int line,pixel;
     switch (reg) {
         case 0x00: return 0x0A;                                                     // A Next, not an emulator : the firmware

@@ -198,6 +198,16 @@ void NXSpeedChanged(void) { z80.stop = true; }
 // *******************************************************************************************
 
 /**
+ * @brief      Do what has been asked for since it was last run : resets, and changes of speed.
+ */
+static void KEEPINRAM(_Settle)(void) {
+    if (nx.hardReset || nx.softReset) NXReset(nx.hardReset);
+    nx.shift = 3 - (nx.nr[0x07] & 3);
+    z80.waits = nx.shift == 0;
+    NXContentionChanged();
+}
+
+/**
  * @brief      Run the Z80 until a time, or something changes that might be sooner.
  */
 static void KEEPINRAM(_RunZ80)(int until) {
@@ -207,10 +217,7 @@ static void KEEPINRAM(_RunZ80)(int until) {
     nx.now += done << nx.shift;
     z80.elapsed = 0;
     NXCountCycles(done);
-    if (nx.hardReset || nx.softReset) NXReset(nx.hardReset);
-    nx.shift = 3 - (nx.nr[0x07] & 3);
-    z80.waits = nx.shift == 0;
-    NXContentionChanged();
+    _Settle();
 }
 
 /**
@@ -226,6 +233,7 @@ static void KEEPINRAM(_RunLine)(int row,int start) {
     const int line = (screenLine + nx.nr[0x64]) % t->lines;                         // As programs see it
     const int lineTime = start + LINE_INT_PIXEL * NX_TICKS_PER_PIXEL;
     const int ulaTime = (screenLine == t->interruptLine) ? start + t->interruptPixel * NX_TICKS_PER_PIXEL : -1;
+    NXCopperLine(line,start);
     int from = start;                                                               // What is from here has yet to happen
     while (from < end) {
         int next = end;
@@ -236,10 +244,18 @@ static void KEEPINRAM(_RunLine)(int row,int start) {
         if (ulaDue && ulaTime < next) next = ulaTime;
         bool pulse = nx.pulseEnd != 0 && nx.pulseEnd < next;
         if (pulse) next = nx.pulseEnd;
-        if (nx.now < next) _RunZ80(next);
+        const int copperTime = NXCopperNext(line,start,end),timerTime = NXCTCNext(),dmaTime = NXDMANext();
+        if (copperTime < next) next = copperTime;
+        if (timerTime < next) next = timerTime;
+        if (nx.now < next) {
+            if (dmaTime <= nx.now) { NXDMARun(next);_Settle(); }
+            else { if (dmaTime < next) next = dmaTime;_RunZ80(next); }
+        }
         if (nx.pulseEnd != 0 && nx.now >= nx.pulseEnd) { nx.pulseEnd = 0;NXInterruptUpdate(); }
         if (nx.now < next) { from = nx.now;continue; }                              // It stopped early.
-        from = next;
+        if (next > from) from = next;
+        if (copperTime <= nx.now) { NXCopperRun(line,start,end);_Settle(); }
+        if (timerTime <= nx.now) NXCTCUpdate(nx.now);
         if (ulaDue && next == ulaTime) { NXInterrupt(INT_ULA,false);from = next + 1; }
         if (lineDue && next == lineTime) { NXInterrupt(INT_LINE,false);from = next + 1; }
     }
@@ -262,6 +278,7 @@ void KEEPINRAM(NXRunFrame)(bool draw) {
     nx.now -= lines * lineTicks;
     if (nx.pulseEnd != 0) nx.pulseEnd = (nx.pulseEnd > lines * lineTicks) ? nx.pulseEnd - lines * lineTicks : 1;
     NXSoundEndFrame(lines * lineTicks);
+    NXCopperEndFrame(lines * lineTicks);NXDMAEndFrame(lines * lineTicks);NXCTCEndFrame(lines * lineTicks);
     NXEndFrame();
     nx.frameCount++;
 }

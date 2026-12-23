@@ -92,6 +92,7 @@ uint8_t KEEPINRAM(NXInterruptAcknowledge)(void) {
 void KEEPINRAM(NXInterruptReturn)(void) {
     if (z80.im == 2) nx.serviced &= nx.serviced - 1;
     NXInterruptUpdate();
+    NXDMAWake();
 }
 
 void NXInterruptReset(void) {

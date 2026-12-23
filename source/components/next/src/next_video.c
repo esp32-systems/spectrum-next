@@ -103,6 +103,7 @@ static VIDEOJOB only;
 static VIDEOJOB *_NextJob(void) { return &only; }
 static void _Queue(void) { _Do(&only); }
 static bool _QueueInitialise(void) { return true; }
+bool NXVideoReady(void) { return true; }
 
 void NXVideoWrite(int what,int where,int value) {
     NXVideoSync();
@@ -166,6 +167,8 @@ void KEEPINRAM(NXVideoWrite)(int what,int where,int value) {
     }
     writes[written++ % WRITES] = ((uint32_t)what << 30) | (where << 16) | (value & 0xFFFF);
 }
+
+bool KEEPINRAM(NXVideoReady)(void) { return GET(taken) == GET(added); }
 
 /**
  * @brief      Wait until everything queued is drawn : the frame buffer is wanted.

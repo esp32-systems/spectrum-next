@@ -18,6 +18,7 @@
 //      The picture
 //
 bool NXVideoInitialise(void);
+bool NXVideoReady(void);                                                            // It has finished the last frame
 void NXStartFrame(bool draw);
 void NXEndLine(int row);                                                            // Of the frame : 0 is 32 before the 192
 void NXEndFrame(void);
@@ -42,8 +43,26 @@ void NXSpritePattern(uint8_t data);                                             
 //
 //      Copper, DMA and CTC
 //
+//      Each says when it next has something to do, in the frame's time.
+//
+#define NX_NEVER        (0x7FFFFFFF)
+
 void NXCopperRegister(uint8_t reg,uint8_t data);
 int NXCopperAddress(void);
+void NXCopperReset(void);
+void NXCopperLine(int line,int start);
+int NXCopperNext(int line,int start,int end);
+void NXCopperRun(int line,int start,int end);
+void NXCopperEndFrame(int ticks);
+void NXDMAReset(void);
+int NXDMANext(void);
+void NXDMAWake(void);
+void NXDMARun(int until);
+void NXDMAEndFrame(int ticks);
+void NXCTCReset(void);
+int NXCTCNext(void);
+void NXCTCUpdate(int now);
+void NXCTCEndFrame(int ticks);
 void NXDMAWrite(uint8_t data,bool zilog);
 uint8_t NXDMARead(bool zilog);
 void NXCTCWrite(int channel,uint8_t data);

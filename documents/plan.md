@@ -231,8 +231,8 @@ Each phase ends with it working on the PC **and** built for the board, and from 
 ### 5. The first measurement on the board
 
 - [x] The Z80N at 3.5, 7, 14 and 28MHz, with memory in PSRAM.
-- [ ] The time to draw a line of the worst likely mixture : Layer 2 at 640, tilemap, ULA and sprites. (Dummy drawing will do.)
-- [ ] **Done when** the figures are in `limits.md`, and the design is kept, or changed here.
+- [x] The time to draw a line of the worst likely mixture : Layer 2 at 640, tilemap, ULA and sprites. (Dummy drawing will do.)
+- [x] **Done when** the figures are in `limits.md`, and the design is kept, or changed here. (Kept, but the drawing is up to five times too slow : phase 12 has to speed it up. Until then frames are dropped, and the machine no longer waits for the picture.)
 
 ### 6. Layer 2, tilemap and sprites
 
@@ -245,10 +245,10 @@ Each phase ends with it working on the PC **and** built for the board, and from 
 
 ### 7. Copper, DMA, CTC and interrupts
 
-- [ ] The Copper, with changes within a line.
-- [ ] The DMA : both modes, burst and continuous, its prescaler for sampled sound.
-- [ ] CTC : four channels, as in the FPGA (`ports.txt` describes eight, and says four for now).
-- [ ] Hardware IM2 : vectors, priority, and interrupts during DMA.
+- [x] The Copper, with changes within a line.
+- [x] The DMA : both modes, burst and continuous, its prescaler for sampled sound.
+- [x] CTC : four channels, as in the FPGA (`ports.txt` describes eight, and says four for now).
+- [x] Hardware IM2 : vectors, priority, and interrupts during DMA.
 - [ ] **Done when** the guide's samples (`copper`, `im2`, `im2hw`, `im2safe`) and the Next tests at https://github.com/MrKWatkins/ZXSpectrumNextTests are right.
 
 ### 8. The SD card : NextZXOS starts
