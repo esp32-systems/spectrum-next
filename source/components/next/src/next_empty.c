@@ -20,11 +20,6 @@ uint8_t NXJoystickRead(int n) { return 0; }
 bool NXJoystickThere(int n) { return false; }
 uint8_t NXMouseRead(int n) { return 0; }
 int NXButtons(void) { return 0; }
-void NXSPISelect(uint8_t data) { }
-void NXSPIWrite(uint8_t data) { }
-uint8_t NXSPIRead(void) { return 0xFF; }
-void NXI2CWrite(bool isData,uint8_t data) { }
-uint8_t NXI2CRead(bool isData) { return 0xFF; }
 void NXUARTWrite(int port,uint8_t data) { }
 uint8_t NXUARTRead(int port) { return (port == 0) ? 0x10 : 0; }
-void NXResetDevices(bool hard) { NXSpriteReset();NXCopperReset();NXDMAReset();NXCTCReset(); }
+void NXResetDevices(bool hard) { NXSpriteReset();NXCopperReset();NXDMAReset();NXCTCReset();NXSPIReset();NXI2CReset(); }

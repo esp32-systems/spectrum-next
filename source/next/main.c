@@ -21,6 +21,8 @@
 //                              prints a character by port $D3, and ends with an exit code by $D7
 //          -rom <file>         Load ROMs (a file in the storage), and be the machine they are for
 //          -load <file>        Load a .nex, .sna or .snx (a file in the storage), and start it
+//          -sd <file>          The SD card : an image file in the storage (next.img if not given)
+//          -sd2 <file>         A second
 //          -dump <file>        Save memory from $C000 up, as the Z80 sees it, when it closes
 //
 
@@ -35,6 +37,7 @@ static uint32_t framesWanted = 0;                                               
 static const char *pictureFile = NULL;                                              // -screenshot
 static const char *testFile = NULL;                                                 // -test
 static char *romFile = NULL,*loadFile = NULL;                                       // -rom, -load
+static char *cardFile[2] = { "next.img",NULL };                                      // -sd, -sd2
 static const char *dumpFile = NULL;                                                 // -dump
 
 /**
@@ -51,6 +54,8 @@ static void _Options(void) {
         if (strcmp(option,"-rom") == 0) romFile = value;
         if (strcmp(option,"-load") == 0) loadFile = value;
         if (strcmp(option,"-dump") == 0) dumpFile = value;
+        if (strcmp(option,"-sd") == 0) cardFile[0] = value;
+        if (strcmp(option,"-sd2") == 0) cardFile[1] = value;
     }
 }
 
@@ -115,6 +120,7 @@ int MAINPROGRAM(void) {
     #ifdef CPU_DEBUGGER
     DBGSetIdle(CTLUpdate);                                                          // Commands work in the debugger too.
     #endif
+    for (int i = 0;i < 2;i++) if (cardFile[i] != NULL && !NXInsertCard(i,cardFile[i])) LOG("There is no card %s",cardFile[i]);
     if (romFile != NULL && !NXLoadROM(romFile,true)) { LOG("Can't load %s",romFile);return 1; }
     if (loadFile != NULL && !NXLoadProgram(loadFile)) { LOG("Can't load %s",loadFile);return 1; }
     if (testFile != NULL && !_StartTest()) { LOG("Can't run %s",testFile);return 1; }

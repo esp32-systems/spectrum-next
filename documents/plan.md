@@ -255,10 +255,10 @@ Each phase ends with it working on the PC **and** built for the board, and from 
 
 This is the first real milestone.
 
-- [ ] The SD card's commands by SPI, reading and writing an image file.
-- [ ] divMMC : its RAM, and every way it switches in.
+- [x] The SD card's commands by SPI, reading and writing an image file.
+- [x] divMMC : its RAM, and every way it switches in.
 - [ ] The boot ROM, configuration mode, and loading the firmware.
-- [ ] The real time clock, set from the PC or the network.
+- [x] The real time clock, set from the PC or the network.
 - [ ] Multiface and the NMI menu.
 - [ ] **Done when** NextZXOS starts from the distribution's image, the browser runs a `.nex`, and files are saved and read back, on the PC and on the board.
 

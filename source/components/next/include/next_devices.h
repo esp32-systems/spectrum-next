@@ -100,8 +100,10 @@ int NXButtons(void);                                                            
 void NXSPISelect(uint8_t data);
 void NXSPIWrite(uint8_t data);
 uint8_t NXSPIRead(void);
+void NXSPIReset(void);
 void NXI2CWrite(bool isData,uint8_t data);
 uint8_t NXI2CRead(bool isData);
+void NXI2CReset(void);
 void NXUARTWrite(int port,uint8_t data);                                            // 0 to 3 : $133B to $163B
 uint8_t NXUARTRead(int port);
 

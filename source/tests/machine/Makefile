@@ -9,8 +9,15 @@
 # *******************************************************************************************
 # *******************************************************************************************
 
+TESTS := $(basename $(wildcard *.asm))
+
 test:
-	python3 machine.py $(wildcard *.asm)
+	@$(MAKE) -s -j4 $(TESTS) load
+
+$(TESTS):
+	python3 machine.py $@.asm
+
+load:
 	python3 load.py
 
 emulator compile:
@@ -18,4 +25,4 @@ emulator compile:
 clean:
 	rm -rf build
 
-.PHONY: test emulator compile clean
+.PHONY: test load $(TESTS) emulator compile clean

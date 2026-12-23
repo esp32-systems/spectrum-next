@@ -223,6 +223,7 @@ void KEEPINRAM(NXDMARun)(int until) {
             if (due > nx.now) {
                 state = DMA_WAIT;
                 if (burst) holds = false;
+                due += (burst ? 1 : 3) << shift;                                    // To see that it's over, and begin
             }
         }
         if (state == DMA_WAIT) {
