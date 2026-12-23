@@ -70,7 +70,8 @@ target_compile_definitions(${COMPONENT_LIB} PUBLIC DEBUG)
 #       can't be read mustn't need them. Without one, choosing each of the Z80's instructions is a
 #       chain of compares. The machine doesn't run then, and its table is in internal RAM (linker.lf).
 #
-set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/next/src/next_machine.c PROPERTIES
+set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/next/src/next_machine.c
+    ${CMAKE_CURRENT_LIST_DIR}/next/src/next_contended.c PROPERTIES
     COMPILE_OPTIONS "-fjump-tables;-ftree-switch-conversion")
 if (CPU_DEBUGGER STREQUAL "ON")
     target_compile_definitions(${COMPONENT_LIB} PUBLIC CPU_DEBUGGER)

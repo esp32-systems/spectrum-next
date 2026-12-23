@@ -225,7 +225,7 @@ Each phase ends with it working on the PC **and** built for the board, and from 
 - [x] Palettes, the global transparent colour, the fallback colour.
 - [x] The keyboard, with the Next's extra keys.
 - [x] The beeper, with timed writes.
-- [ ] Contention and the floating bus. (The Z80 counts whole instructions, so this is by instruction, not exact.)
+- [x] Contention and the floating bus. (The Z80 counts whole instructions, so this is by instruction, not exact.)
 - [ ] **Done when** a 48K ROM starts, BASIC works, and a few 48K and 128K games play.
 
 ### 5. The first measurement on the board

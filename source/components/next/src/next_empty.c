@@ -12,7 +12,6 @@
 #include "next_module_local.h"
 #include "next_devices.h"
 
-void NXContentionChanged(void) { }
 void NXSpriteRegister(uint8_t reg,uint8_t data) { }
 uint8_t NXSpriteSelected(void) { return 0; }
 void NXSpriteSelect(uint8_t data) { }

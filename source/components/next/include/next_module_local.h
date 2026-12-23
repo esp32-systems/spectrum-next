@@ -46,6 +46,8 @@ typedef struct _NXMACHINE {
     //
     const uint8_t *read[8];
     uint8_t *write[8];
+    bool contended[8];                                                              // The ULA shares it (if contention)
+    bool contention;                                                                // The Z80 has to wait for it, now
     uint32_t trapLimit;                                                             // Fetches below this can change the memory
 
     uint8_t *sram;                                                                  // The chip
@@ -134,6 +136,7 @@ void NXInterruptReset(void);
 int NXTime(void);                                                                   // Now, during an instruction too
 void NXRasterPosition(int *line,int *pixel);                                        // As the Copper counts them
 void NXSpeedChanged(void);
+int NXExecuteContended(int cycles);                                                 // The Z80, at 3.5MHz (next_contended.c)
 
 void NXCountCycles(int cycles);                                                     // For the statistics
 void NXRedrawAll(void);

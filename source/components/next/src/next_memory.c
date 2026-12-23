@@ -16,6 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "next_module_local.h"
+#include "next_devices.h"
 #ifndef RUNTIME
 #include "esp_heap_caps.h"
 #endif
@@ -144,6 +145,7 @@ void KEEPINRAM(NXMapSlot)(int slot) {
         if (nx.port123B & 4) read = _Layer2(slot);
         if (nx.port123B & 1) write = _Layer2(slot);
     }
+    if (nx.contention) NXContentionChanged();
     const int base = slot * PAGE_SIZE;
     nx.read[slot] = ((read == NULL) ? nothing : read) - base;
     nx.write[slot] = ((write == NULL) ? unwanted : write) - base;

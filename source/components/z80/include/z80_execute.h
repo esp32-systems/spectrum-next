@@ -23,6 +23,10 @@
 //          Z80_ACKNOWLEDGE()   An interrupt is being taken : the vector, for IM 2
 //          Z80_IM()            The interrupt mode has been set (z80.im)
 //
+//      Z80_NAME can be the function's name, if there is more than one. Z80_CONTEND(time,a) and
+//      Z80_CONTEND_PORT(time,p) can give T-states to wait before memory or a port is used, time being
+//      the T-states run so far. Without them there is no cost.
+//
 //      During any of those z80.elapsed is the T-states run before this instruction.
 //
 //      Written from the Z80's documentation (Zilog's Z80 CPU User Manual, and "The
@@ -31,6 +35,10 @@
 //
 
 #include "z80_module.h"
+
+#ifndef Z80_NAME
+#define Z80_NAME        Z80ExecuteInstructions
+#endif
 
 #define FC  0x01
 #define FN  0x02
@@ -73,7 +81,27 @@ typedef struct {
     int count;                                                                      // T-states run
     int limit;                                                                      // Stop when there are this many
     int waits;                                                                      // -1 if a read takes one more, else 0
+    #ifdef Z80_CONTEND
+    int held;                                                                       // Waited in this instruction
+    int into;                                                                       // T-states into it, but for those
+    #endif
 } Z80LOCAL;
+
+//
+//      With contention, the next memory access of an instruction is taken to be straight after the last.
+//      So any time an instruction spends between them isn't seen until it has finished.
+//
+#ifdef Z80_CONTEND
+#define NOW             (s->count + s->held)
+#define BEGIN()         { s->count += s->held;s->held = 0;s->into = 0; }
+#define WAIT(a,t)       { s->held += Z80_CONTEND(NOW + s->into,a);s->into += (t); }
+#define WAITPORT(p)     { s->held += Z80_CONTEND_PORT(NOW + s->into,p);s->into += 4; }
+#else
+#define NOW             (s->count)
+#define BEGIN()         { }
+#define WAIT(a,t)       { }
+#define WAITPORT(p)     { }
+#endif
 
 #define cycles          (s->count)
 #define TS(t,reads)     ((t) + (s->waits & (reads)))                                // An instruction's T-states
@@ -160,22 +188,23 @@ typedef struct {
 #define OTIR(...)        Z_OTIR(s,##__VA_ARGS__)
 #define OTDR(...)        Z_OTDR(s,##__VA_ARGS__)
 
-INLINE uint8_t Z_FETCH(Z80LOCAL *s,uint16_t a) { return Z80_FETCH(a); }
-INLINE uint8_t Z_OPCODE(Z80LOCAL *s,uint16_t a) { return Z80_M1(a); }
-INLINE uint8_t Z_READ(Z80LOCAL *s,uint16_t a) { return Z80_READ(a); }
-INLINE void Z_WRITE(Z80LOCAL *s,uint16_t a,uint8_t d) { Z80_WRITE(a,d); }
+INLINE uint8_t Z_FETCH(Z80LOCAL *s,uint16_t a) { WAIT(a,3);return Z80_FETCH(a); }
+INLINE uint8_t Z_OPCODE(Z80LOCAL *s,uint16_t a) { WAIT(a,4);return Z80_M1(a); }
+INLINE uint8_t Z_READ(Z80LOCAL *s,uint16_t a) { WAIT(a,3);return Z80_READ(a); }
+INLINE void Z_WRITE(Z80LOCAL *s,uint16_t a,uint8_t d) { WAIT(a,3);Z80_WRITE(a,d); }
 INLINE uint16_t Z_FETCH16(Z80LOCAL *s) { return FETCH(PC) | (FETCH((uint16_t)(PC + 1)) << 8); }
 INLINE uint16_t Z_READ16(Z80LOCAL *s,uint16_t a) { return READ(a) | (READ((uint16_t)(a + 1)) << 8); }
 INLINE void Z_WRITE16(Z80LOCAL *s,uint16_t a,uint16_t d) { WRITE(a,d & 0xFF);WRITE((uint16_t)(a + 1),d >> 8); }
 INLINE void Z__Attention(Z80LOCAL *s) { if (z80.irq | z80.nmi | z80.stop) s->limit = 0; }
 INLINE uint8_t Z_INPORT(Z80LOCAL *s,uint16_t p) {
-    z80.elapsed = cycles;
+    z80.elapsed = NOW;
+    WAITPORT(p);
     uint8_t d = Z80_IN(p);
     _Attention();                                                                   // It might have asked for an interrupt.
     return d;
 }
-INLINE void Z_OUTPORT(Z80LOCAL *s,uint16_t p,uint8_t d) { z80.elapsed = cycles;Z80_OUT(p,d);_Attention(); }
-INLINE void Z_NEXTREG(Z80LOCAL *s,uint8_t r,uint8_t d) { z80.elapsed = cycles;Z80_NEXTREG(r,d);_Attention(); }
+INLINE void Z_OUTPORT(Z80LOCAL *s,uint16_t p,uint8_t d) { z80.elapsed = NOW;WAITPORT(p);Z80_OUT(p,d);_Attention(); }
+INLINE void Z_NEXTREG(Z80LOCAL *s,uint8_t r,uint8_t d) { z80.elapsed = NOW;Z80_NEXTREG(r,d);_Attention(); }
 INLINE void Z_PUSH(Z80LOCAL *s,uint16_t v) { SP -= 2;WRITE16(SP,v); }
 INLINE uint16_t Z_POP(Z80LOCAL *s) { uint16_t v = READ16(SP);SP += 2;return v; }
 
@@ -460,7 +489,7 @@ INLINE int Z_OTDR(Z80LOCAL *s) { _OUTBlock(-1);REPEAT(B != 0); }
 //      guesses where a jump goes by where it is, so it is right more often than with one for all.
 //
 #define OP(n)   op_##n: case n:
-#define NEXT    { if (cycles >= s->limit) goto stopped; s->r++;opcode = OPCODE(PC++);goto *where[opcode]; }
+#define NEXT    { BEGIN();if (cycles >= s->limit) goto stopped; s->r++;opcode = OPCODE(PC++);goto *where[opcode]; }
 
 // *******************************************************************************************
 //
@@ -506,7 +535,7 @@ INLINE int _Z80Interrupt(Z80LOCAL *s) {
  *
  * @return     T-states run.
  */
-int Z80ExecuteInstructions(int cyclesWanted) {
+int Z80_NAME(int cyclesWanted) {
     Z80LOCAL local = { .pc = z80.pc,.a = z80.af.b.h,.f = z80.af.b.l,.r = z80.r };
     Z80LOCAL *s = &local;
     uint16_t ea;
@@ -538,6 +567,7 @@ int Z80ExecuteInstructions(int cyclesWanted) {
         //      to check in here.
         //
         do {
+            BEGIN();
             s->r++;
             uint8_t opcode = OPCODE(PC++);
             switch (opcode) {
@@ -582,9 +612,11 @@ int Z80ExecuteInstructions(int cyclesWanted) {
                     break;
                 }
             }
-        } while (cycles < s->limit);
+        } while (NOW < s->limit);
         stopped: ;
+        BEGIN();
     }
+    BEGIN();
     z80.pc = PC;z80.af.b.h = A;z80.af.b.l = F;z80.r = s->r;
     z80.totalCycles += cycles;
     return cycles;

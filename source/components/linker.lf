@@ -29,3 +29,4 @@ archive: libcomponents.a
 entries:
     z80 (noflash_data)
     next_machine (noflash_data)
+    next_contended (noflash_data)
