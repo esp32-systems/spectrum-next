@@ -33,6 +33,7 @@ void NXContentionChanged(void);
 //
 void NXSpriteRegister(uint8_t reg,uint8_t data);                                    // $34 to $39, $75 to $79
 uint8_t NXSpriteSelected(void);
+void NXSpriteReset(void);
 void NXSpriteSelect(uint8_t data);                                                  // Port $303B
 uint8_t NXSpriteStatus(void);
 void NXSpriteAttribute(uint8_t data);                                               // $57

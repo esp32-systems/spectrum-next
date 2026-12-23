@@ -236,11 +236,11 @@ Each phase ends with it working on the PC **and** built for the board, and from 
 
 ### 6. Layer 2, tilemap and sprites
 
-- [ ] Layer 2 : three resolutions, scrolling, banks, mapping by `$123B`.
-- [ ] The tilemap : 40 and 80 columns, 512 tiles, text mode, scrolling, flips.
-- [ ] Sprites : 8 and 4 bit, scaling, rotation, anchors with composite and unified relatives, collision, the time limit.
-- [ ] The mixer : all eight orders, priority, blending, clip windows.
-- [ ] LoRes, Timex modes, ULAplus, ULANext.
+- [x] Layer 2 : three resolutions, scrolling, banks, mapping by `$123B`.
+- [x] The tilemap : 40 and 80 columns, 512 tiles, text mode, scrolling, flips.
+- [x] Sprites : 8 and 4 bit, scaling, rotation, anchors with composite and unified relatives, collision, the time limit.
+- [x] The mixer : all eight orders, priority, blending, clip windows.
+- [x] LoRes, Timex modes, ULAplus, ULANext.
 - [ ] **Done when** a test for each mode and order matches pictures worked out from the rules, the developer guide's samples (Layer 2, sprites, tilemap) look right, and all agree with MAME or the difference is explained.
 
 ### 7. Copper, DMA, CTC and interrupts
