@@ -302,6 +302,38 @@ static void _In(void) {
     _AddHex(data,count);
 }
 
+static void _NextRegister(void) {                                                    // Read one, or write it
+    uint32_t reg,value;
+    if (!_Number(1,&reg) || reg > 0xFF) { _Error("arguments",0);return; }
+    if (argumentCount > 2) {
+        if (!_Number(2,&value)) { _Error("arguments",0);return; }
+        NXWriteRegister(reg,value);
+    }
+    _Reply("OK");_AddText(" %02X",NXReadRegister(reg));
+}
+
+static void _Page(void) {                                                           // Some of one of the 8K pages
+    uint32_t page,offset,count;
+    if (!_Number(1,&page) || !_Number(2,&offset) || !_Number(3,&count) || page > 0xFF ||
+        offset > 0x2000 || count > MAX_DATA || offset + count > 0x2000) { _Error("arguments",0);return; }
+    const uint8_t *memory = NXGetPage(page);
+    if (memory == NULL) { _Error("no page",0);return; }
+    _Reply("OK ");
+    _AddHex(memory + offset,count);
+}
+
+static void _LoadProgram(void) {
+    static char name[FS_MAXFILENAMESIZE + 1];
+    if (!_Name(1,name)) { _Error("arguments",0);return; }
+    if (NXLoadProgram(name)) _Reply("OK"); else _Error("load",0);
+}
+
+static void _NMI(void) {
+    uint32_t drive = 0;
+    _Number(1,&drive);
+    if (NXPressNMI(drive != 0)) _Reply("OK"); else _Error("not allowed now",0);
+}
+
 static void _Report(void) {                                                         // As if from a device plugged in
     static uint8_t report[MAX_REPORT];
     uint32_t id;
@@ -436,6 +468,10 @@ static void _Execute(void) {
     else if (strcmp(word,"POKE") == 0) _Poke();
     else if (strcmp(word,"OUT") == 0) _Out();
     else if (strcmp(word,"IN") == 0) _In();
+    else if (strcmp(word,"NEXTREG") == 0) _NextRegister();
+    else if (strcmp(word,"PAGE") == 0) _Page();
+    else if (strcmp(word,"LOAD") == 0) _LoadProgram();
+    else if (strcmp(word,"NMI") == 0) _NMI();
     else if (strcmp(word,"RESET") == 0) _Reset();
     else if (strcmp(word,"PAUSE") == 0) { NXPause(true);NXDrawNextFrame();_Reply("OK"); }
     else if (strcmp(word,"RESUME") == 0) { NXPause(false);_Reply("OK"); }

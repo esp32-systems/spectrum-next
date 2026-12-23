@@ -11,6 +11,7 @@
 
 test:
 	python3 machine.py $(wildcard *.asm)
+	python3 load.py
 
 emulator compile:
 

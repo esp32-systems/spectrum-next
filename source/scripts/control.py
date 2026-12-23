@@ -382,6 +382,11 @@ def Main():
   poke <address> <byte> ...     change memory
   in <port>                     read a port (16 bits)
   out <port> <byte>             write a port
+  nextreg [reg [byte]]          show all the NextREGs, or one, or write one
+  slots                         the page in each 8K of the Z80's memory
+  page <page> [offset] [count]  show one of the 8K pages, wherever it is
+  start <file>                  start a .nex, .sna or .snx that is on the storage
+  nmi [drive]                   press the NMI button, or the Drive one
   key <keys> ...                press keys, one after another. Those joined with + go
                                 together (ctrl+shift+a) ; scroll is the debugger's
   load <local> [address] [go]   put a file from the PC in memory (at 0 if no address), and
@@ -492,6 +497,33 @@ def Run(link,words,args):
     elif command == "out":
         Need(words,2,2,"out <port> <byte>")
         link.Command("OUT","{0:X}".format(Number(words[0])),"{0:X}".format(Number(words[1])))
+    elif command == "nextreg":
+        Need(words,0,2,"nextreg [reg [byte]]")
+        if words:
+            print(link.Command("NEXTREG",*["{0:X}".format(Number(w)) for w in words]))
+        else:
+            Dump(0,bytes(int(link.Command("NEXTREG","{0:X}".format(r)),16) for r in range(256)))
+    elif command == "slots":
+        Need(words,0,0,"slots")
+        for slot in range(8):
+            page = link.Command("NEXTREG","{0:X}".format(0x50 + slot))
+            print("{0:04X}  {1}".format(slot * 0x2000,"ROM" if page == "FF" else page))
+    elif command == "page":
+        Need(words,1,3,"page <page> [offset] [count]")
+        page = Number(words[0])
+        offset = Number(words[1]) if len(words) > 1 else 0
+        end = min(0x2000,offset + (Number(words[2]) if len(words) > 2 else 0x40))
+        data = b""
+        while offset + len(data) < end:
+            n = min(CHUNK,end - offset - len(data))
+            data += bytes.fromhex(link.Command("PAGE",*["{0:X}".format(v) for v in (page,offset + len(data),n)]))
+        Dump(offset,data)
+    elif command == "start":
+        Need(words,1,1,"start <file>")
+        link.Command("LOAD",Name(words[0]))
+    elif command == "nmi":
+        Need(words,0,1,"nmi [drive]")
+        link.Command("NMI","1" if words else "0")
     elif command == "key":
         Need(words,1,999,"key <keys> ...")
         for keys in words:

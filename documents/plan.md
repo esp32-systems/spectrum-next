@@ -215,7 +215,7 @@ Each phase ends with it working on the PC **and** built for the board, and from 
 - [x] The NextREGs : reading, writing, soft and hard reset.
 - [x] The ports, decoded as `ports.txt` says, with the registers that turn them off.
 - [x] The four CPU speeds, the frame loop for each timing, ULA and line interrupts.
-- [ ] The debugger's and `control.py`'s machine parts : NextREGs, slots, any page.
+- [x] The debugger's and `control.py`'s machine parts : NextREGs, slots, any page.
 - [x] Loading `.nex` and `.sna` (48K and 128K).
 - [ ] **Done when** a test program checks each memory, register and interrupt rule.
 
