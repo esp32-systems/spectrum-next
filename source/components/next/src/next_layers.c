@@ -90,7 +90,7 @@ uint16_t KEEPINRAM(NXULAColour)(const VIDEOJOB *j,int attribute,bool ink,bool bo
         else entry = 0x80 | (attribute >> __builtin_popcount(format));
     } else {
         const int colour = ink ? attribute & 7 : (attribute >> 3) & 7;
-        if (REG(0x68) & 8) entry = 0xC0 | ((attribute & 0xC0) >> 2) | (((j->mode & 4) || !ink) ? 8 : 0) | colour;
+        if (REG(0x68) & 8) entry = 0xC0 | ((attribute & 0xC0) >> 2) | (((j->state->mode & 4) || !ink) ? 8 : 0) | colour;
         else entry = (ink ? 0 : 16) | ((attribute & 0x40) >> 3) | colour;
     }
     const int colour = (entry < 0) ? _Nine(REG(0x4A)) : nxColours[((REG(0x43) & 2) ? 0x400 : 0) + entry] & COLOUR;
@@ -105,7 +105,7 @@ uint16_t KEEPINRAM(NXULAColour)(const VIDEOJOB *j,int attribute,bool ink,bool bo
  */
 static void KEEPINRAM(_DrawULA)(const VIDEOJOB *j,int shift) {
     const int from = j->from << shift,to = j->to << shift,screenY = j->line - PICTURE_BORDER;
-    const uint16_t border = NXULAColour(j,j->border,false,true);
+    const uint16_t border = NXULAColour(j,j->state->border,false,true);
     if (screenY < 0 || screenY >= 192) {
         for (int x = from;x < to;x++) ulaLine[x] = border;
         return;
@@ -114,8 +114,8 @@ static void KEEPINRAM(_DrawULA)(const VIDEOJOB *j,int shift) {
     for (int x = from;x < to && x < left;x++) ulaLine[x] = border;
     for (int x = (from > right) ? from : right;x < to;x++) ulaLine[x] = border;
 
-    const bool hires = (j->mode & 4) != 0;
-    const bool flash = j->flash && !(REG(0x43) & 1) && !(REG(0x68) & 8);
+    const bool hires = (j->state->mode & 4) != 0;
+    const bool flash = j->state->flash && !(REG(0x43) & 1) && !(REG(0x68) & 8);
     const int scroll = (REG(0x26) << shift) + ((shift && (REG(0x68) & 4)) ? 1 : 0);
     const int cell = 8 << shift,mask = (256 << shift) - 1;
     int x = (from > left) ? from : left;
@@ -125,7 +125,7 @@ static void KEEPINRAM(_DrawULA)(const VIDEOJOB *j,int shift) {
         int bits,attribute,n;
         if (hires) {                                                                // Bytes from each half in turn
             bits = ((at & 8) ? j->attributes : j->pixels)[column] << (at & 7);
-            attribute = j->border;n = 8 - (at & 7);
+            attribute = j->state->border;n = 8 - (at & 7);
         } else {
             bits = j->pixels[column];attribute = j->attributes[column];n = cell - (at & (cell - 1));
             if (flash && (attribute & 0x80)) bits ^= 0xFF;
@@ -143,7 +143,7 @@ static void KEEPINRAM(_DrawULA)(const VIDEOJOB *j,int shift) {
         if (hires) { for (;n > 0;n--,bits <<= 1) *p++ = (bits & 0x80) ? ink : paper;continue; }
         for (int i = at & (cell - 1);n > 0;n--,i++) *p++ = (bits & (0x80 >> (i >> shift))) ? ink : paper;
     }
-    const uint8_t *clip = j->clip[2];
+    const uint8_t *clip = j->state->clip[2];
     if (clip[0] == 0 && clip[1] == 255 && screenY >= clip[2] && screenY <= clip[3]) return;
     const bool all = screenY < clip[2] || screenY > clip[3];
     for (int x = first;x < end;x++) {
@@ -157,7 +157,7 @@ static void KEEPINRAM(_DrawULA)(const VIDEOJOB *j,int shift) {
  *             (Radastan).
  */
 static void KEEPINRAM(_DrawLoRes)(const VIDEOJOB *j,int shift) {
-    const uint8_t *clip = j->clip[2];
+    const uint8_t *clip = j->state->clip[2];
     const int screenY = j->line - PICTURE_BORDER,control = REG(0x6A);
     if (screenY < clip[2] || screenY > clip[3] || screenY < 0) return;
     int from = j->from,to = j->to;
@@ -168,7 +168,7 @@ static void KEEPINRAM(_DrawLoRes)(const VIDEOJOB *j,int shift) {
     const uint16_t *palette = nxColours + ((REG(0x43) & 2) ? 0x400 : 0);
     const bool radastan = (control & 0x20) != 0,ulaPlus = (REG(0x68) & 8) && !(REG(0x43) & 1);
     const int offset = control & 15;
-    int row = radastan ? ((((j->mode & 1) ^ ((control >> 4) & 1)) << 13) | ((y >> 1) << 6)) : (y >> 1) << 7;
+    int row = radastan ? ((((j->state->mode & 1) ^ ((control >> 4) & 1)) << 13) | ((y >> 1) << 6)) : (y >> 1) << 7;
     if (!radastan && y >= 96) row += 0x800;                                         // The second half is at $2000.
     for (int x = from;x < to;x++) {
         const int at = (x - PICTURE_BORDER + REG(0x32)) & 255;
@@ -192,7 +192,7 @@ static void KEEPINRAM(_DrawLoRes)(const VIDEOJOB *j,int shift) {
 static void KEEPINRAM(_DrawLayer2)(const VIDEOJOB *j,int shift) {
     const int from = j->from,to = j->to,resolution = (REG(0x70) >> 4) & 3;
     for (int x = from << shift;x < to << shift;x++) layer2Line[x] = CLEAR;
-    const uint8_t *clip = j->clip[0];
+    const uint8_t *clip = j->state->clip[0];
     const uint16_t *palette = nxColours + ((REG(0x43) & 4) ? 0x500 : 0x100);
     const int transparent = REG(0x14),offset = (REG(0x70) & 15) << 4;
     const int scrollX = REG(0x16) | ((REG(0x71) & 1) << 8),base = SRAM_PAGES + REG(0x12) * 0x4000;
@@ -252,7 +252,7 @@ static inline int _TileByte(int base,int offset) {
 static void KEEPINRAM(_DrawTilemap)(const VIDEOJOB *j,int shift) {
     const int control = REG(0x6B),mapBase = REG(0x6E),tileBase = REG(0x6F),from = j->from << shift,to = j->to << shift;
     for (int x = from;x < to;x++) tileLine[x] = CLEAR;
-    const uint8_t *clip = j->clip[3];
+    const uint8_t *clip = j->state->clip[3];
     int first = (clip[0] * 2) << shift,last = ((clip[1] * 2 + 2) << shift) - 1;
     const int clipFirst = first,clipLast = (j->line < clip[2] || j->line > clip[3]) ? -1 : last;
     const bool all = ((REG(0x15) >> 2) & 7) >= 6;                                   // When blending, a tile that is clipped still
@@ -349,7 +349,7 @@ static uint16_t KEEPINRAM(_MixBlend)(const VIDEOJOB *j,int ula,int tile,int join
  * @brief      Does anything in this part of a line have half pixels ?
  */
 bool KEEPINRAM(NXDrawNeedsHalves)(const VIDEOJOB *j) {
-    return (REG(0x6B) & 0xC0) == 0xC0 || (j->layer2 && (REG(0x70) & 0x20)) || (j->mode & 4) || (REG(0x68) & 4);
+    return (REG(0x6B) & 0xC0) == 0xC0 || (j->state->layer2 && (REG(0x70) & 0x20)) || (j->state->mode & 4) || (REG(0x68) & 4);
 }
 
 /**
@@ -362,7 +362,7 @@ bool KEEPINRAM(NXDrawNeedsHalves)(const VIDEOJOB *j) {
 void KEEPINRAM(NXDrawPart)(const VIDEOJOB *j,uint16_t *line,int shift) {
     const int order = (REG(0x15) >> 2) & 7;
     const bool blends = order >= 6;
-    const bool ulaOn = !(REG(0x68) & 0x80),tilesOn = (REG(0x6B) & 0x80) != 0,layer2On = j->layer2;
+    const bool ulaOn = !(REG(0x68) & 0x80),tilesOn = (REG(0x6B) & 0x80) != 0,layer2On = j->state->layer2;
     const bool spritesOn = (REG(0x15) & 1) != 0,loRes = (REG(0x15) & 0x80) != 0;
     const int from = j->from << shift,to = j->to << shift;
     const uint16_t fallback = _Nine(REG(0x4A));
@@ -372,7 +372,7 @@ void KEEPINRAM(NXDrawPart)(const VIDEOJOB *j,uint16_t *line,int shift) {
 
     int left = 0,right = -1;                                                        // Where sprites are seen
     if (spritesOn && spritesThere) {
-        const uint8_t *c = j->clip[1];
+        const uint8_t *c = j->state->clip[1];
         const bool over = (REG(0x15) & 2) != 0;
         int top = 0,bottom = 255;
         left = 0;right = 319;

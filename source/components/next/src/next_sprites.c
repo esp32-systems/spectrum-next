@@ -184,7 +184,7 @@ bool KEEPINRAM(NXDrawSprites)(const VIDEOJOB *j,uint16_t *line) {
     if (nxSpritesChanged) _Resolve();
     const int transparent = REG(0x4B),y = j->line;
     const bool firstOnTop = (REG(0x15) & 0x40) != 0;
-    const int most = j->lineTicks - 128;                                            // Its time : 1 for each of the 128,
+    const int most = j->state->lineTicks - 128;                                            // Its time : 1 for each of the 128,
     int used = 0;                                                                   // and 1 for each pixel
     uint8_t happened = 0;
     bool any = false;

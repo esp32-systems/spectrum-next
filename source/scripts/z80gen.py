@@ -39,7 +39,7 @@ ROT = [ "RLC8","RRC8","RL8","RR8","SLA8","SRA8","SLL8","SRL8" ]
 Z80N = {
     0x23:("A = (A << 4) | (A >> 4);",8),                                            # SWAPNIB
     0x24:("A = MIRROR(A);",8),                                                      # MIRROR A
-    0x27:("F = z80SZP[A & FETCH(PC++)] | FH;",11),                                  # TEST n
+    0x27:("F = z80SZP[A & IMM()] | FH;",11),                                  # TEST n
     0x28:("DE = (B & 16) ? 0 : DE << (B & 15);",8),                                 # BSLA DE,B
     0x29:("DE = (int16_t)DE >> ((B & 16) ? 15 : (B & 15));",8),                     # BSRA DE,B
     0x2A:("DE = (B & 16) ? 0 : DE >> (B & 15);",8),                                 # BSRL DE,B
@@ -49,17 +49,17 @@ Z80N = {
     0x31:("HL += A;F &= ~FC;",8),                                                   # ADD HL,A
     0x32:("DE += A;F &= ~FC;",8),                                                   # ADD DE,A
     0x33:("BC += A;F &= ~FC;",8),                                                   # ADD BC,A
-    0x34:("HL += FETCH16();PC += 2;",16),                                           # ADD HL,nn
-    0x35:("DE += FETCH16();PC += 2;",16),                                           # ADD DE,nn
-    0x36:("BC += FETCH16();PC += 2;",16),                                           # ADD BC,nn
-    0x8A:("ea = FETCH16();PC += 2;PUSH((ea << 8) | (ea >> 8));",23),                # PUSH nn (high byte first)
+    0x34:("HL += IMM16();",16),                                           # ADD HL,nn
+    0x35:("DE += IMM16();",16),                                           # ADD DE,nn
+    0x36:("BC += IMM16();",16),                                           # ADD BC,nn
+    0x8A:("ea = IMM16();PUSH((ea << 8) | (ea >> 8));",23),                # PUSH nn (high byte first)
     0x90:("OUTPORT(BC,READ(HL));HL++;",16),                                         # OUTINB
-    0x91:("ea = FETCH16();PC += 2;NEXTREG(ea & 0xFF,ea >> 8);",20),                 # NEXTREG r,n
-    0x92:("NEXTREG(FETCH(PC++),A);",17),                                            # NEXTREG r,A
+    0x91:("ea = IMM16();NEXTREG(ea & 0xFF,ea >> 8);",20),                 # NEXTREG r,n
+    0x92:("NEXTREG(IMM(),A);",17),                                            # NEXTREG r,A
     0x93:("HL = PIXELDN(HL);",8),                                                   # PIXELDN
     0x94:("HL = 0x4000 | ((D & 0xC0) << 5) | ((D & 7) << 8) | ((D & 0x38) << 2) | (E >> 3);",8), # PIXELAD
     0x95:("A = 0x80 >> (E & 7);",8),                                                # SETAE
-    0x98:("PC = (PC & 0xC000) | (INPORT(BC) << 6);",13),                            # JP (C)
+    0x98:("ea = (INPORT(BC) << 6);JUMP((PC & 0xC000) | ea);",13),                            # JP (C)
     0xA4:("LDX(HL,1);",16),                                                         # LDIX
     0xA5:("LDWS();",14),                                                            # LDWS
     0xAC:("LDX(HL,-1);",16),                                                        # LDDX
@@ -73,13 +73,13 @@ Z80N = {
 #       How many bytes an instruction's code reads. What it might not do comes after "if", in
 #       brackets : only a return on a condition reads anything there, and adds its own.
 #
-READS = { "FETCH(":1,"FETCH16(":2,"READ(":1,"READ16(":2,"POP(":2,"POPAF(":2,"RETN(":2,"RETI(":2,"RRD(":1,"RLD(":1,
+READS = { "IMM(":1,"IMM16(":2,"READ(":1,"READ16(":2,"POP(":2,"POPAF(":2,"RETN(":2,"RETI(":2,"RRD(":1,"RLD(":1,
           "LDX(":1,"LDWS(":1 }
 for name in [ "LDI","LDD","LDIR","LDDR","CPI","CPD","CPIR","CPDR","OUTI","OUTD","OTIR","OTDR" ]:
     READS[name + "("] = 1
 
 def reads(code):
-    code = code.replace("{ PC = POP();WZ = PC;cycles += TS(6,2); }","")
+    code = code.replace("{ ea = POP();JUMP(ea);WZ = ea;cycles += TS(6,2); }","")
     return sum(READS.get(word,0) for word in re.findall(r"\w+\(",code))
 
 class Generator(object):
@@ -105,7 +105,7 @@ class Generator(object):
     def address(self):
         """Code that sets ea to the (HL) or (XY+d) address."""
         if self.indexed:
-            return "ea = (uint16_t)(XY.w + (int8_t)FETCH(PC++));WZ = ea;"
+            return "ea = (uint16_t)(XY.w + (int8_t)IMM());WZ = ea;"
         return "ea = HL;"
 
     def main(self,op):
@@ -118,24 +118,24 @@ class Generator(object):
             if z == 0:
                 if ix: return None
                 return [ ("",4),("EXAFAF();",4),
-                         ("{ int8_t d = (int8_t)FETCH(PC++);if (--B != 0) { PC += d;WZ = PC;cycles += 5; } }",8),
-                         ("{ int8_t d = (int8_t)FETCH(PC++);PC += d;WZ = PC; }",12),
+                         ("{ int8_t d = (int8_t)IMM();if (--B != 0) { JUMPBY(d);WZ = PC;cycles += 5; } }",8),
+                         ("{ int8_t d = (int8_t)IMM();JUMPBY(d);WZ = PC; }",12),
                          None,None,None,None ][y] or \
-                       ("{ int8_t d = (int8_t)FETCH(PC++);if (%s) { PC += d;WZ = PC;cycles += 5; } }" % CC[y-4],7)
+                       ("{ int8_t d = (int8_t)IMM();if (%s) { JUMPBY(d);WZ = PC;cycles += 5; } }" % CC[y-4],7)
             if z == 1:
                 if q == 0:
                     if ix and p != 2: return None
-                    return ("%s = FETCH16();PC += 2;" % self.rp(p),10)
+                    return ("%s = IMM16();" % self.rp(p),10)
                 return ("%s = ADD16(%s,%s);" % (self.hl(),self.hl(),self.rp(p)),11)
             if z == 2:
                 code = [ [ ("WRITE(BC,A);WZ = ((BC + 1) & 0xFF) | (A << 8);",7),
                            ("WRITE(DE,A);WZ = ((DE + 1) & 0xFF) | (A << 8);",7),
-                           ("ea = FETCH16();PC += 2;WRITE16(ea,%s);WZ = ea + 1;" % self.hl(),16),
-                           ("ea = FETCH16();PC += 2;WRITE(ea,A);WZ = ((ea + 1) & 0xFF) | (A << 8);",13) ],
+                           ("ea = IMM16();WRITE16(ea,%s);WZ = ea + 1;" % self.hl(),16),
+                           ("ea = IMM16();WRITE(ea,A);WZ = ((ea + 1) & 0xFF) | (A << 8);",13) ],
                          [ ("A = READ(BC);WZ = BC + 1;",7),
                            ("A = READ(DE);WZ = DE + 1;",7),
-                           ("ea = FETCH16();PC += 2;%s = READ16(ea);WZ = ea + 1;" % self.hl(),16),
-                           ("ea = FETCH16();PC += 2;A = READ(ea);WZ = ea + 1;",13) ] ][q][p]
+                           ("ea = IMM16();%s = READ16(ea);WZ = ea + 1;" % self.hl(),16),
+                           ("ea = IMM16();A = READ(ea);WZ = ea + 1;",13) ] ][q][p]
                 if ix and p != 2: return None
                 return code
             if z == 3:
@@ -149,9 +149,9 @@ class Generator(object):
                 return ("%s = %s(%s);" % (self.reg(y),fn,self.reg(y)),4)
             if z == 6:
                 if y == 6:
-                    return ("%sWRITE(ea,FETCH(PC++));" % self.address(),10 + (5 if ix else 0))
+                    return ("%sWRITE(ea,IMM());" % self.address(),10 + (5 if ix else 0))
                 if ix and y not in [4,5]: return None
-                return ("%s = FETCH(PC++);" % self.reg(y),7)
+                return ("%s = IMM();" % self.reg(y),7)
             if z == 7:
                 if ix: return None
                 return ([ "RLCA();","RRCA();","RLA();","RRA();","DAA();","CPL();","SCF();","CCF();" ][y],4)
@@ -171,41 +171,41 @@ class Generator(object):
             return ("%s(%s);" % (ALU[y],self.reg(z)),4)
         # x == 3
         if z == 0:
-            return None if ix else ("if (%s) { PC = POP();WZ = PC;cycles += TS(6,2); }" % CC[y],5)
+            return None if ix else ("if (%s) { ea = POP();JUMP(ea);WZ = ea;cycles += TS(6,2); }" % CC[y],5)
         if z == 1:
             if q == 0:
                 if ix and p != 2: return None
                 if p == 3: return None if ix else ("POPAF();",10)
                 return ("%s = POP();" % self.rp2(p),10)
-            if p == 0: return None if ix else ("PC = POP();WZ = PC;",10)
+            if p == 0: return None if ix else ("ea = POP();JUMP(ea);WZ = ea;",10)
             if p == 1: return None if ix else ("EXX();",4)
-            if p == 2: return ("PC = %s;" % self.hl(),4)
+            if p == 2: return ("JUMP(%s);" % self.hl(),4)
             return ("SP = %s;" % self.hl(),6)
         if z == 2:
-            return None if ix else ("ea = FETCH16();WZ = ea;if (%s) PC = ea; else PC += 2;" % CC[y],10)
+            return None if ix else ("ea = IMM16();WZ = ea;if (%s) JUMP(ea);" % CC[y],10)
         if z == 3:
             if y == 4:
                 return ("{ uint16_t v = READ16(SP);WRITE16(SP,%s);%s = v;WZ = v; }" % (self.hl(),self.hl()),19)
             if ix: return None
-            return [ ("PC = FETCH16();WZ = PC;",10),
+            return [ ("ea = IMM16();JUMP(ea);WZ = ea;",10),
                      None,
-                     ("{ uint8_t n = FETCH(PC++);OUTPORT((A << 8) | n,A);WZ = ((n + 1) & 0xFF) | (A << 8); }",11),
-                     ("{ uint8_t n = FETCH(PC++);WZ = ((A << 8) | n) + 1;A = INPORT((A << 8) | n); }",11),
+                     ("{ uint8_t n = IMM();OUTPORT((A << 8) | n,A);WZ = ((n + 1) & 0xFF) | (A << 8); }",11),
+                     ("{ uint8_t n = IMM();WZ = ((A << 8) | n) + 1;A = INPORT((A << 8) | n); }",11),
                      None,
                      ("{ uint16_t t = DE;DE = HL;HL = t; }",4),
                      ("z80.iff1 = z80.iff2 = false;",4),
                      ("EI();",4) ][y]
         if z == 4:
-            return None if ix else ("ea = FETCH16();WZ = ea;PC += 2;if (%s) { PUSH(PC);PC = ea;cycles += 7; }" % CC[y],10)
+            return None if ix else ("ea = IMM16();WZ = ea;if (%s) { PUSH(PC);JUMP(ea);cycles += 7; }" % CC[y],10)
         if z == 5:
             if q == 0:
                 if ix and p != 2: return None
                 return ("PUSH(%s);" % self.rp2(p),11)
-            if p == 0: return None if ix else ("ea = FETCH16();PC += 2;PUSH(PC);PC = ea;WZ = ea;",17)
+            if p == 0: return None if ix else ("ea = IMM16();PUSH(PC);JUMP(ea);WZ = ea;",17)
             return None                                                             # Prefixes, done elsewhere
         if z == 6:
-            return None if ix else ("%s(FETCH(PC++));" % ALU[y],7)
-        return None if ix else ("PUSH(PC);PC = 0x%02X;WZ = PC;" % (y * 8),11)
+            return None if ix else ("%s(IMM());" % ALU[y],7)
+        return None if ix else ("PUSH(PC);JUMP(0x%02X);WZ = 0x%02X;" % (y * 8,y * 8),11)
 
     def cb(self,op):
         """CB prefixed (on r, or (HL)), the address in ea for (HL)."""
@@ -245,8 +245,8 @@ class Generator(object):
             if z == 2:
                 return ("HL = %s(HL,%s);" % ("SBC16" if q == 0 else "ADC16",self.rp(p)),15)
             if z == 3:
-                if q == 0: return ("ea = FETCH16();PC += 2;WRITE16(ea,%s);WZ = ea + 1;" % self.rp(p),20)
-                return ("ea = FETCH16();PC += 2;%s = READ16(ea);WZ = ea + 1;" % self.rp(p),20)
+                if q == 0: return ("ea = IMM16();WRITE16(ea,%s);WZ = ea + 1;" % self.rp(p),20)
+                return ("ea = IMM16();%s = READ16(ea);WZ = ea + 1;" % self.rp(p),20)
             if z == 4: return ("NEG();",8)
             if z == 5: return ("RETI();" if y == 1 else "RETN(%s);" % ("true" if y == 0 else "false"),14)
             if z == 6: return ("IM(%d);" % [0,0,1,2,0,0,1,2][y],8)

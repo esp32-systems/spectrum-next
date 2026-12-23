@@ -27,6 +27,10 @@ static inline __attribute__((always_inline)) uint8_t _FetchOpcode(uint16_t addre
     return nx.read[a >> 13][a];
 }
 
+#ifndef Z80_CONTEND
+#define Z80_PAGES(p)        (nx.read[p])
+#define Z80_TRAPS           (nx.trapLimit)
+#endif
 #define Z80_READ(a)         _Read(a)
 #define Z80_FETCH(a)        _Read(a)
 #define Z80_M1(a)           _FetchOpcode(a)

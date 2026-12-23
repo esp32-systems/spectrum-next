@@ -24,21 +24,27 @@
 #define FIRST_REG       (0x12)
 #define LAST_REG        (0x71)
 
-typedef struct _VIDEOJOB {
-    uint32_t writesTo;                                                              // Do this many of the writes first (ever)
-    bool draw,last;                                                                 // Draw it ; it finishes the line
-    bool redraw,flash;                                                              // Show the line even if it's the same
-    bool layer2;                                                                    // On
-    uint8_t line;                                                                   // 0-255
-    uint16_t from,to;                                                               // Pixels, 0-319, the last not drawn
-    uint16_t lineTicks;
-    uint8_t mode,border;                                                            // Port $FF, 0 if shadow ; the border's attribute
+typedef struct _VIDEOSTATE {                                                        // The registers. (A multiple of 4 bytes)
     uint8_t clip[4][4];                                                             // Layer 2, sprites, ULA, tilemap
     uint8_t nr[LAST_REG - FIRST_REG + 1];
+    uint16_t lineTicks;
+    uint8_t mode,border;                                                            // Port $FF, 0 if shadow ; the border's attribute
+    bool layer2;                                                                    // On
+    bool flash;
+    uint16_t spare;
+} VIDEOSTATE;
+
+typedef struct _VIDEOJOB {
+    const VIDEOSTATE *state;                                                        // Most lines have the same as the last.
+    uint32_t writesTo;                                                              // Do this many of the writes first (ever)
+    bool draw,last;                                                                 // Draw it ; it finishes the line
+    bool redraw;                                                                    // Show the line even if it's the same
+    uint8_t line;                                                                   // 0-255
+    uint16_t from,to;                                                               // Pixels, 0-319, the last not drawn
     uint8_t pixels[32],attributes[32];                                              // What the ULA reads for this line
 } VIDEOJOB;
 
-#define REG(n)          (j->nr[(n) - FIRST_REG])
+#define REG(n)          (j->state->nr[(n) - FIRST_REG])
 
 //
 //      Colours, sprites and patterns are the drawing's own, and changed by these : what << 30, where

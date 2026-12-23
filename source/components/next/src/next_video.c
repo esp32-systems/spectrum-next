@@ -37,6 +37,7 @@
 #define LEAD            (20)                                                        // The left of the picture is this many
                                                                                     // pixels before a line's time starts.
 static int row = 0,done = 0;                                                        // Queued up to here
+static void _DrawToBeam(void);
 static bool drawing = false;                                                        // This frame is being drawn
 static bool redraw = true,redrawFrame = false;
 
@@ -151,7 +152,7 @@ static bool _QueueInitialise(void) { return true; }
 bool NXVideoReady(void) { return true; }
 
 void NXVideoWrite(int what,int where,int value) {
-    NXVideoSync();
+    _DrawToBeam();
     NXDrawWrite(((uint32_t)what << 30) | (where << 16) | (value & 0xFFFF));
 }
 
@@ -205,7 +206,7 @@ static void KEEPINRAM(_Queue)(void) {
  * @brief      Queue a change to the colours or sprites.
  */
 void KEEPINRAM(NXVideoWrite)(int what,int where,int value) {
-    NXVideoSync();
+    _DrawToBeam();
     if (written - GET(applied) >= WRITES) {                                         // Full : have some done
         _NextJob()->draw = false;_Queue();
         while (written - GET(applied) >= WRITES) { }
@@ -234,6 +235,21 @@ static bool _QueueInitialise(void) {
 
 #endif
 
+//
+//      The registers are only copied when something may have changed one. A job has to keep its copy
+//      until it is done, so there are more of them than jobs.
+//
+#ifdef RUNTIME
+#define STATES          (2)
+#else
+#define STATES          (JOBS + 4)
+#endif
+
+static VIDEOSTATE *states = NULL;
+static int stateNow = 0;
+static bool stateChanged = true;
+static int nextTime = 0;                                                            // There's nothing more to draw before this.
+
 /**
  * @brief      Start the video.
  *
@@ -241,7 +257,12 @@ static bool _QueueInitialise(void) {
  */
 bool NXVideoInitialise(void) {
     for (int i = 0;i < 512;i++) rgb[i] = ((i >> 6) * 255 / 7) << 16 | (((i >> 3) & 7) * 255 / 7) << 8 | ((i & 7) * 255 / 7);
-    return NXLayersInitialise() && _QueueInitialise();
+    #ifdef RUNTIME
+    states = calloc(STATES,sizeof(VIDEOSTATE));
+    #else
+    states = heap_caps_calloc(STATES,sizeof(VIDEOSTATE),MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    #endif
+    return states != NULL && NXLayersInitialise() && _QueueInitialise();
 }
 
 void KEEPINRAM(NXSetColour)(int palette,int index,int value) {
@@ -250,38 +271,48 @@ void KEEPINRAM(NXSetColour)(int palette,int index,int value) {
     NXVideoWrite(WRITE_COLOUR,palette * 256 + index,value);
 }
 
+static void KEEPINRAM(_CopyState)(void) {
+    if (++stateNow == STATES) stateNow = 0;
+    VIDEOSTATE *s = &states[stateNow];
+    stateChanged = false;
+    memcpy(s->nr,nx.nr + FIRST_REG,sizeof(s->nr));
+    memcpy(s->clip,nx.clip,sizeof(s->clip));
+    s->layer2 = (nx.port123B & 2) != 0;s->lineTicks = nx.frame->lineTicks;
+    s->mode = (nx.port7FFD & 8) ? 0 : nx.portFF & 7;                                // The Timex modes
+    s->border = (s->mode & 4) ? 0x40 | (~nx.portFF & 0x38) | ((nx.portFF >> 3) & 7) : (nx.portFE & 7) * 9;
+    s->flash = (nx.frameCount & 16) != 0;
+}
+
 /**
  * @brief      Queue part of a line.
  */
 static void KEEPINRAM(_QueuePart)(int line,int from,int to,bool last) {
     VIDEOJOB *j = _NextJob();
-    const bool shadow = (nx.port7FFD & 8) != 0;
     const int screenY = line - BORDER;
-    j->draw = true;j->line = line;j->from = from;j->to = to;j->last = last;
-    memcpy(j->nr,nx.nr + FIRST_REG,sizeof(j->nr));
-    memcpy(j->clip,nx.clip,sizeof(j->clip));
-    j->layer2 = (nx.port123B & 2) != 0;j->lineTicks = nx.frame->lineTicks;
-    j->mode = shadow ? 0 : nx.portFF & 7;                                           // The Timex modes
-    j->border = (j->mode & 4) ? 0x40 | (~nx.portFF & 0x38) | ((nx.portFF >> 3) & 7) : (nx.portFE & 7) * 9;
-    j->flash = (nx.frameCount & 16) != 0;j->redraw = redrawFrame;
+    if (stateChanged) _CopyState();
+    j->state = &states[stateNow];
+    j->draw = true;j->line = line;j->from = from;j->to = to;j->last = last;j->redraw = redrawFrame;
     if (screenY >= 0 && screenY < 192 && to > from) {
-        const uint8_t *memory = shadow ? nx.bank7 : nx.bank5;
+        const uint8_t *memory = (nx.port7FFD & 8) ? nx.bank7 : nx.bank5;
+        const int mode = j->state->mode;
         int y = screenY + nx.nr[0x27];                                              // Scrolled, in 192 lines
         if (y >= 384) y -= 384; else if (y >= 192) y -= 192;
-        const int address = ((y & 0xC0) << 5) | ((y & 7) << 8) | ((y & 0x38) << 2),second = (j->mode & 1) ? 0x2000 : 0;
+        const int address = ((y & 0xC0) << 5) | ((y & 7) << 8) | ((y & 0x38) << 2),second = (mode & 1) ? 0x2000 : 0;
         memcpy(j->pixels,memory + second + address,32);
-        memcpy(j->attributes,memory + ((j->mode & 2) ? 0x2000 + address : second + 0x1800 + ((y >> 3) << 5)),32);
+        memcpy(j->attributes,memory + ((mode & 2) ? 0x2000 + address : second + 0x1800 + ((y >> 3) << 5)),32);
     }
     _Queue();
 }
 
 /**
- * @brief      Draw up to where the beam is, as something is about to change.
+ * @brief      Draw up to where the beam is.
  */
-void KEEPINRAM(NXVideoSync)(void) {
-    if (!drawing) return;
+static void KEEPINRAM(_DrawToBeam)(void) {
+    if (!drawing || row >= LINES) return;
+    const int time = NXTime();
+    if (time < nextTime) return;
     const int width = nx.frame->lineTicks / NX_TICKS_PER_PIXEL;
-    const int now = NXTime() / NX_TICKS_PER_PIXEL + LEAD;
+    const int now = time / NX_TICKS_PER_PIXEL + LEAD;
     const int nowRow = now / width,nowX = now % width;
     while (row < LINES && row <= nowRow) {
         const bool last = row < nowRow;
@@ -290,17 +321,26 @@ void KEEPINRAM(NXVideoSync)(void) {
         if (!last) { if (to > done) done = to;break; }
         row++;done = 0;
     }
+    nextTime = (row * width + (done == WIDTH ? width : done + 1) - LEAD) * NX_TICKS_PER_PIXEL;
+}
+
+/**
+ * @brief      One of the registers is about to change.
+ */
+void KEEPINRAM(NXVideoSync)(void) {
+    _DrawToBeam();
+    stateChanged = true;
 }
 
 void NXStartFrame(bool draw) {
     static bool looked = false,there = false;                                       // (Asked for once : it waits, and
     if (!looked) { looked = true;there = DSPGetFrameBuffer() != NULL; }             // empties the cache, on the board.)
-    drawing = draw && there;row = done = 0;
+    drawing = draw && there;row = done = 0;nextTime = 0;stateChanged = true;
     redrawFrame = redraw;
     if (drawing) redraw = false;
 }
 
-void KEEPINRAM(NXEndLine)(int line) { if (row <= line) NXVideoSync(); }
+void KEEPINRAM(NXEndLine)(int line) { if (row <= line) _DrawToBeam(); }
 
 void NXEndFrame(void) { drawing = false; }
 

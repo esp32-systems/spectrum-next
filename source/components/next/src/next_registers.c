@@ -239,10 +239,23 @@ static void _ResetRegister(uint8_t data) {
 }
 
 /**
+ * @brief      Will writing a register change how the rest of the picture is drawn ? (Colours and sprites
+ *             look after themselves.) Programs often write what is already there.
+ */
+static inline bool _ChangesPicture(uint8_t reg,uint8_t data) {
+    static const uint8_t kind[0x72] = {                                             // 1 if its value is all there is to it, 2 always
+        [0x12] = 1,[0x14 ... 0x17] = 1,[0x18 ... 0x1B] = 2,[0x26 ... 0x27] = 1,[0x2F ... 0x33] = 1,[0x42 ... 0x43] = 1,
+        [0x4A ... 0x4C] = 1,[0x68] = 2,[0x69] = 2,[0x6A ... 0x6C] = 1,[0x6E ... 0x71] = 1
+    };
+    if (reg > 0x71 || kind[reg] == 0) return false;
+    return kind[reg] == 2 || nx.nr[reg] != data;
+}
+
+/**
  * @brief      Write a NextREG.
  */
 void KEEPINRAM(NXRegisterWrite)(uint8_t reg,uint8_t data) {
-    if (reg >= 0x12 && reg <= 0x71 && (reg < 0x50 || reg > 0x63)) NXVideoSync();    // Draw up to here first
+    if (_ChangesPicture(reg,data)) NXVideoSync();                                   // Draw up to here first
     switch (reg) {
         case 0x02: _ResetRegister(data);return;
         case 0x03: _MachineType(data);return;

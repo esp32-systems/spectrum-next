@@ -93,12 +93,12 @@ static void KEEPINRAM(_Over)(uint16_t *line,const uint16_t *layer,int n) {
  * @param[in]  instead  What clear pixels are : CLEAR, or a colour
  */
 static void KEEPINRAM(_ULABytes)(const VIDEOJOB *j,uint32_t *out,int shift,int column,int count,int instead) {
-    const bool hires = (j->mode & 4) != 0;
-    const bool flash = j->flash && !(REG(0x43) & 1) && !(REG(0x68) & 8);
+    const bool hires = (j->state->mode & 4) != 0;
+    const bool flash = j->state->flash && !(REG(0x43) & 1) && !(REG(0x68) & 8);
     int cached = -1;
     uint32_t pairs[4] = { 0,0,0,0 };                                                // Two pixels, by two bits (the first is low)
     for (;count > 0;count--,column = (column + 1) & 31) {
-        int bits = j->pixels[column],attribute = hires ? j->border : j->attributes[column];
+        int bits = j->pixels[column],attribute = hires ? j->state->border : j->attributes[column];
         if (attribute != cached) {                                                  // Most are the same as the last
             cached = attribute;
             uint32_t ink = NXULAColour(j,attribute,true,false),paper = NXULAColour(j,attribute,false,false);
@@ -137,7 +137,7 @@ static void KEEPINRAM(_ULABytes)(const VIDEOJOB *j,uint32_t *out,int shift,int c
 static void KEEPINRAM(_PaintULA)(const VIDEOJOB *j,uint16_t *line,int shift,bool back,const uint16_t *sprites,
                                                                                     int seenFrom,int seenTo,uint16_t fallback) {
     const int screenY = j->line - PICTURE_BORDER,from = j->from,to = j->to;
-    const uint16_t border = NXULAColour(j,j->border,false,true) & (CLEAR | COLOUR);
+    const uint16_t border = NXULAColour(j,j->state->border,false,true) & (CLEAR | COLOUR);
     const bool inside = screenY >= 0 && screenY < 192;
     const int left = !inside ? to : (to < PICTURE_BORDER) ? to : PICTURE_BORDER;    // The border's two parts
     const int right = !inside ? to : (from > PICTURE_BORDER + 256) ? from : PICTURE_BORDER + 256;
@@ -157,7 +157,7 @@ static void KEEPINRAM(_PaintULA)(const VIDEOJOB *j,uint16_t *line,int shift,bool
     }
     if (!inside) return;
 
-    const uint8_t *clip = j->clip[2];
+    const uint8_t *clip = j->state->clip[2];
     int first = (from > PICTURE_BORDER) ? from : PICTURE_BORDER,end = (to < PICTURE_BORDER + 256) ? to : PICTURE_BORDER + 256;
     if (first >= end) return;
     const int scroll = (REG(0x26) << shift) + ((shift && (REG(0x68) & 4)) ? 1 : 0),fine = scroll & ((8 << shift) - 1);
@@ -197,7 +197,7 @@ typedef struct _TILELINE {                                                      
  * @return     Bit 0 if any are in front of the ULA, bit 1 if any are behind. 0 for nothing to draw.
  */
 static int KEEPINRAM(_ReadTiles)(const VIDEOJOB *j,TILELINE *t,int shift) {
-    const uint8_t *clip = j->clip[3];
+    const uint8_t *clip = j->state->clip[3];
     const int control = REG(0x6B);
     if (j->line < clip[2] || j->line > clip[3]) return 0;
     int first = clip[0] * 2,last = clip[1] * 2 + 1;
@@ -315,7 +315,7 @@ static void KEEPINRAM(_PaintTiles)(const TILELINE *t,uint16_t *line,bool behind)
  */
 static void KEEPINRAM(_PaintLayer2)(const VIDEOJOB *j,uint16_t *line,int shift) {
     const int resolution = (REG(0x70) >> 4) & 3,offset = (REG(0x70) & 15) << 4,scrollX = REG(0x16) | ((REG(0x71) & 1) << 8);
-    const uint8_t *clip = j->clip[0],*memory = nx.sram + SRAM_PAGES + REG(0x12) * 0x4000;
+    const uint8_t *clip = j->state->clip[0],*memory = nx.sram + SRAM_PAGES + REG(0x12) * 0x4000;
     const uint16_t *palette = _Seen((REG(0x43) & 4) ? 5 : 1,REG(0x14));
     if (resolution == 0) {                                                          // 256 x 192, in rows
         const int y = j->line - PICTURE_BORDER;
@@ -401,7 +401,7 @@ bool KEEPINRAM(NXPaintPart)(const VIDEOJOB *j,uint16_t *line,int shift,const uin
     static const uint8_t orders[6][3] = { { U,L,S },{ U,S,L },{ L,U,S },{ S,U,L },{ L,S,U },{ S,L,U } };    // The back first
     const int order = (REG(0x15) >> 2) & 7;
     const bool ulaOn = !(REG(0x68) & 0x80),tilesOn = (REG(0x6B) & 0x80) != 0;
-    const bool layer2On = j->layer2;
+    const bool layer2On = j->state->layer2;
     if (order >= 6 || ((REG(0x15) & 0x80) && ulaOn) || ((REG(0x68) & 1) && ulaOn && tilesOn)) return false;
     if (layer2On && SRAM_PAGES + REG(0x12) * 0x4000 + 0x14000 > SRAM_SIZE) return false;
     if (first < j->from) first = j->from;
