@@ -136,6 +136,9 @@ int32_t FSClose(int32_t handle) {
     FIL *pFile;
     int32_t err = FSGetValidateHandle(handle,false,(void **)&pFile);                // Validate the handle and get the file object.
     if (err != 0) return err;
+    #if FF_USE_FASTSEEK
+    free(pFile->cltbl);                                                             // (FSFastSeek's)
+    #endif
     FRESULT fr = f_close(pFile);
     FSFreeRecord(handle);                                                           // Free up the handle.
     return FSMapErrorCode(fr);
@@ -149,4 +152,39 @@ int32_t FSSize(int32_t handle) {
     FIL *pFile;
     int32_t err = FSGetValidateHandle(handle,false,(void **)&pFile);
     return (err != 0) ? err : (int32_t)f_size(pFile);
+}
+
+/**
+ * @brief      Have everything written so far really on the card.
+ */
+int32_t FSSync(int32_t handle) {
+    CHECKFSAVAILABLE();                                                             // Storage available ?
+    FIL *pFile;
+    int32_t err = FSGetValidateHandle(handle,false,(void **)&pFile);
+    return (err != 0) ? err : FSMapErrorCode(f_sync(pFile));
+}
+
+/**
+ * @brief      Make seeking quick in a big file, by keeping a list of where its parts are. (Otherwise
+ *             FatFs follows the chain of clusters from the start.) It mustn't be made bigger after this.
+ *
+ * @return     0 or error if -ve : it still works, slowly.
+ */
+int32_t FSFastSeek(int32_t handle) {
+    CHECKFSAVAILABLE();                                                             // Storage available ?
+    FIL *pFile;
+    int32_t err = FSGetValidateHandle(handle,false,(void **)&pFile);
+    if (err != 0) return err;
+    #if FF_USE_FASTSEEK
+    const int size = 256;                                                           // (Enough for 127 pieces)
+    if (pFile->cltbl != NULL) return 0;
+    DWORD *list = malloc(size * sizeof(DWORD));
+    if (list == NULL) return FSERR_SYSTEM;
+    list[0] = size;pFile->cltbl = list;
+    const FRESULT fr = f_lseek(pFile,CREATE_LINKMAP);
+    if (fr != FR_OK) { pFile->cltbl = NULL;free(list); }                            // (It is in too many.)
+    return FSMapErrorCode(fr);
+    #else
+    return 0;
+    #endif
 }

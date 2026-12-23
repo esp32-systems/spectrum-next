@@ -20,6 +20,7 @@
 
 #define CARDS           (2)
 #define SECTOR          (512)
+#define SAVE_FRAMES     (25)                                                        // After the last write
 #define FLASH           (2)                                                         // Not a card, but it can be selected
 
 //
@@ -37,6 +38,7 @@ typedef struct _SDCARD {
     int32_t handle;                                                                 // The file, -ve for no card
     uint32_t sectors;
     bool writable;
+    int unsaved;                                                                    // Frames until what is written is made safe
     bool idle,application;                                                          // Not started ; the last was CMD55
     uint8_t command[6];
     int commandSize;
@@ -74,6 +76,7 @@ bool NXInsertCard(int n,char *fileName) {
     if (c->handle < 0) c->handle = FSOpenMode(fileName,FSMODE_READ);
     if (c->handle < 0) return false;
     c->sectors = (uint32_t)FSSize(c->handle) / SECTOR;
+    if (FSFastSeek(c->handle) < 0) LOG("%s is in many pieces, so it may be slow",fileName);
     return true;
 }
 
@@ -176,7 +179,7 @@ static void _Command(SDCARD *c) {
 static void _WriteSector(SDCARD *c) {
     bool ok = c->writable && c->sector < c->sectors && FSSeek(c->handle,c->sector * SECTOR) >= 0 &&
               FSWrite(c->handle,c->block,SECTOR) == SECTOR;
-    c->sector++;
+    c->sector++;c->unsaved = SAVE_FRAMES;
     c->inBlock = false;
     if (c->writing == WRITE_ONE) c->writing = NOT_WRITING;
     c->outSize = c->outDone = 0;
@@ -242,6 +245,13 @@ uint8_t KEEPINRAM(NXSPIRead)(void) {
     const uint8_t was = latch;
     latch = _Transfer(0xFF);
     return was;
+}
+
+/**
+ * @brief      A frame has gone : save what has been written, if there has been no more for a while.
+ */
+void NXCardEndFrame(void) {
+    for (int n = 0;n < CARDS;n++) if (cards[n].unsaved > 0 && --cards[n].unsaved == 0) FSSync(cards[n].handle);
 }
 
 void NXSPIReset(void) { selected = -1; }

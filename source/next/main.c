@@ -23,6 +23,7 @@
 //          -load <file>        Load a .nex, .sna or .snx (a file in the storage), and start it
 //          -sd <file>          The SD card : an image file in the storage (next.img if not given)
 //          -sd2 <file>         A second
+//          -sound <file>       Save the sound (a WAV file on the PC)
 //          -dump <file>        Save memory from $C000 up, as the Z80 sees it, when it closes
 //
 
@@ -38,6 +39,7 @@ static const char *pictureFile = NULL;                                          
 static const char *testFile = NULL;                                                 // -test
 static char *romFile = NULL,*loadFile = NULL;                                       // -rom, -load
 static char *cardFile[2] = { "next.img",NULL };                                      // -sd, -sd2
+static FILE *soundFile = NULL;                                                      // -sound
 static const char *dumpFile = NULL;                                                 // -dump
 
 /**
@@ -54,6 +56,7 @@ static void _Options(void) {
         if (strcmp(option,"-rom") == 0) romFile = value;
         if (strcmp(option,"-load") == 0) loadFile = value;
         if (strcmp(option,"-dump") == 0) dumpFile = value;
+        if (strcmp(option,"-sound") == 0) soundFile = fopen(value,"wb");
         if (strcmp(option,"-sd") == 0) cardFile[0] = value;
         if (strcmp(option,"-sd2") == 0) cardFile[1] = value;
     }
@@ -74,6 +77,23 @@ static bool _SavePicture(void) {
     const uint8_t *p = DSPGetFrameBuffer();
     for (int i = 0;i < DSP_WIDTH * DSP_HEIGHT;i++,p += 3) { fputc(p[2],f);fputc(p[1],f);fputc(p[0],f); }
     return fclose(f) == 0;
+}
+
+/**
+ * @brief      Save the sound, for -sound : a sample, and what goes before them all, which has their size.
+ */
+static void _SaveSample(int16_t left,int16_t right) {
+    const uint8_t b[4] = { left,left >> 8,right,right >> 8 };
+    fwrite(b,1,4,soundFile);
+}
+
+static void _SoundHeader(int rate) {
+    const uint32_t size = ftell(soundFile);
+    const uint32_t data = (size > 44) ? size - 44 : 0,h[11] = {
+        0x46464952,data + 36,0x45564157,0x20746D66,16,0x00020001,rate,rate * 4,0x00100004,0x61746164,data
+    };
+    rewind(soundFile);
+    for (int i = 0;i < 44;i++) fputc(h[i / 4] >> (i % 4 * 8),soundFile);
 }
 
 /**
@@ -124,6 +144,8 @@ int MAINPROGRAM(void) {
     if (romFile != NULL && !NXLoadROM(romFile,true)) { LOG("Can't load %s",romFile);return 1; }
     if (loadFile != NULL && !NXLoadProgram(loadFile)) { LOG("Can't load %s",loadFile);return 1; }
     if (testFile != NULL && !_StartTest()) { LOG("Can't run %s",testFile);return 1; }
+    int rate = 0;
+    if (soundFile != NULL) { rate = NXSoundCapture(_SaveSample);_SoundHeader(rate); }
     LOG("Spectrum Next started");
     while (COMAppRunning()) {
         CTLUpdate();                                                                // Commands from the PC
@@ -131,6 +153,7 @@ int MAINPROGRAM(void) {
         if (frame && framesWanted != 0 && NXGetFrameCount() >= framesWanted) break;
         COMUpdate();
     }
+    if (soundFile != NULL) { NXSoundCapture(NULL);_SoundHeader(rate);fclose(soundFile); }
     if (pictureFile != NULL && !_SavePicture()) return 1;
     if (dumpFile != NULL && !_SaveMemory()) return 1;
     return 0;

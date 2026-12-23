@@ -41,6 +41,7 @@ void NXWriteRegister(uint8_t reg,uint8_t data);
 bool NXPressNMI(bool drive);                                                        // The NMI button, or the Drive button
 
 bool NXLoadProgram(char *fileName);                                                 // .nex, .sna or .snx, and start it
+int NXSoundCapture(void (*function)(int16_t left,int16_t right));                    // For tests. Samples a second
 bool NXInsertCard(int n,char *fileName);                                            // 0 or 1, an image file, or NULL
 bool NXCardInserted(int n);
 bool NXLoadROM(char *fileName,bool machine);                                        // machine : be what they are for, and start

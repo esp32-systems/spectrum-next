@@ -24,6 +24,7 @@
 //      DIR <dir>                   OK <entries> : each <D or F>:<size>:<name>, comma separated
 //      READ <file> <offset> <n>    OK <data> : up to n bytes (n up to 4096) from offset
 //      WRITE <file> <offset> <data>   Write into an existing file (extending it at its end)
+//      ZERO <file> <offset> <n>    Write zeros, as WRITE
 //      CREATE <file>               A new empty file (replacing any)
 //      DELETE <file>               Delete a file, or an empty directory
 //      RENAME <old> <new>
@@ -210,6 +211,24 @@ static void _Write(void) {
     if (done != count) { _Error("write",done);return; }
     if (closed < 0) { _Error("close",closed);return; }
     _Reply("OK");
+}
+
+static void _Zero(void) {
+    char name[FS_MAXFILENAMESIZE+1];
+    uint32_t offset,count;
+    if (!_Name(1,name) || !_Number(2,&offset) || !_Number(3,&count)) { _Error("arguments",0);return; }
+    int32_t h = FSOpen(name);
+    if (h < 0) { _Error("open",h);return; }
+    int32_t done = FSSeek(h,offset);
+    memset(data,0,MAX_DATA);
+    while (done >= 0 && count > 0) {
+        const uint32_t size = (count > MAX_DATA) ? MAX_DATA : count;
+        done = FSWrite(h,data,size);
+        if (done != (int32_t)size) done = -1;
+        count -= size;
+    }
+    int32_t closed = FSClose(h);
+    if (done < 0 || closed < 0) _Error("write",done); else _Reply("OK");
 }
 
 static void _NameCommand(int32_t (*action)(char *),const char *what) {
@@ -461,6 +480,7 @@ static void _Execute(void) {
     else if (strcmp(word,"DIR") == 0) _Dir();
     else if (strcmp(word,"READ") == 0) _Read();
     else if (strcmp(word,"WRITE") == 0) _Write();
+    else if (strcmp(word,"ZERO") == 0) _Zero();
     else if (strcmp(word,"CREATE") == 0) _NameCommand(FSCreate,"create");
     else if (strcmp(word,"DELETE") == 0) _NameCommand(_DeleteAny,"delete");
     else if (strcmp(word,"MKDIR") == 0) _NameCommand(FSCreateDirectory,"mkdir");

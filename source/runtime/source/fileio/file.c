@@ -159,3 +159,15 @@ int32_t FSSize(int32_t handle) {
     fseek(*ppFile,position,SEEK_SET);
     return (int32_t)size;
 }
+
+/**
+ * @brief      Have everything written so far really in the file.
+ */
+int32_t FSSync(int32_t handle) {
+    FILE **ppFile;
+    int32_t err = FSGetValidateHandle(handle,false,(void **)&ppFile);
+    if (err != 0) return err;
+    return (fflush(*ppFile) != 0) ? FSMapErrorCode() : 0;
+}
+
+int32_t FSFastSeek(int32_t handle) { return 0; }                                    // (It always is.)

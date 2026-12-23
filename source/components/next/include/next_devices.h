@@ -75,6 +75,7 @@ uint8_t NXCTCInterrupts(void);
 //
 void NXBeeper(uint8_t data);                                                        // Port $FE's bits 4 (speaker) and 3 (MIC)
 void NXSoundInitialise(void);
+void NXSoundReset(void);
 void NXSoundEndFrame(int ticks);
 void NXSoundSelect(uint8_t data);                                                   // $FFFD
 void NXSoundWrite(uint8_t data);                                                    // $BFFD
@@ -101,6 +102,7 @@ void NXSPISelect(uint8_t data);
 void NXSPIWrite(uint8_t data);
 uint8_t NXSPIRead(void);
 void NXSPIReset(void);
+void NXCardEndFrame(void);
 void NXI2CWrite(bool isData,uint8_t data);
 uint8_t NXI2CRead(bool isData);
 void NXI2CReset(void);

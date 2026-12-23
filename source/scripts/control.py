@@ -183,6 +183,31 @@ class Storage:
             if progress:
                 progress(offset + len(data[offset:offset+CHUNK]))
 
+    def WriteImage(self,name,local):
+        """A big file that is mostly empty : its zeros aren't sent, and the empty end is only made."""
+        size,runs = os.path.getsize(local),[]                                   # (is it zeros, offset, count)
+        with open(local,"rb") as h:
+            for offset in range(0,size,CHUNK):
+                part = h.read(CHUNK)
+                zero = part.count(0) == len(part)
+                if zero and runs and runs[-1][0]: runs[-1][2] += len(part)
+                else: runs.append([ zero,offset,len(part) ])
+        total = sum(r[2] for r in runs if not r[0])
+        self.link.Command("CREATE",Name(name))
+        self.link.Command("WRITE",Name(name),"{0:X}".format(size - 1),"00",timeout = 300)
+        progress,sent = Progress(name,total),0
+        with open(local,"rb") as h:
+            for n,(zero,offset,count) in enumerate(runs):
+                if not zero:
+                    h.seek(offset)
+                    self.Write(name,offset,h.read(count))
+                    sent += count
+                    if progress: progress(sent)
+                elif n < len(runs) - 1:
+                    for at in range(offset,offset + count,65536):
+                        self.link.Command("ZERO",Name(name),"{0:X}".format(at),"{0:X}".format(min(65536,offset + count - at)))
+        print("{0} : {1} bytes, {2} sent".format(name,size,sent))
+
     def Delete(self,name):
         self.link.Command("DELETE",Name(name))
 
@@ -365,6 +390,7 @@ def Main():
   ls [dir]                      list the storage (SD card)
   get <file> [local]            copy a file from the storage
   put <local> ... [file|dir/]   copy a file to the storage, or several into a directory
+  image <local> [file]          copy a card image, but not its empty parts (default /next.img)
   rm <file> ...                 delete files, or empty directories
   mv <old> <new>                rename a file
   mkdir <dir>                   make a directory
@@ -440,6 +466,10 @@ def Run(link,words,args):
             data = open(local,"rb").read()
             storage.WriteAll(name,data,Progress(name,len(data)))
             print("{0} : {1} bytes".format(name,len(data)))
+    elif command == "image":
+        Need(words,1,2,"image <local> [file]")
+        name = words[1] if len(words) > 1 else "/next.img"
+        storage.WriteImage(name,words[0])
     elif command == "rm":
         Need(words,1,999,"rm <file> ...")
         for name in words:

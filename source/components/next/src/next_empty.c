@@ -12,14 +12,10 @@
 #include "next_module_local.h"
 #include "next_devices.h"
 
-void NXSoundSelect(uint8_t data) { }
-void NXSoundWrite(uint8_t data) { }
-uint8_t NXSoundRead(bool which) { return 0; }
-void NXSoundDAC(int dacs,uint8_t data) { }
 uint8_t NXJoystickRead(int n) { return 0; }
 bool NXJoystickThere(int n) { return false; }
 uint8_t NXMouseRead(int n) { return 0; }
 int NXButtons(void) { return 0; }
 void NXUARTWrite(int port,uint8_t data) { }
 uint8_t NXUARTRead(int port) { return (port == 0) ? 0x10 : 0; }
-void NXResetDevices(bool hard) { NXSpriteReset();NXCopperReset();NXDMAReset();NXCTCReset();NXSPIReset();NXI2CReset(); }
+void NXResetDevices(bool hard) { NXSpriteReset();NXCopperReset();NXDMAReset();NXCTCReset();NXSPIReset();NXI2CReset();NXSoundReset(); }

@@ -58,7 +58,7 @@ The issue 5 board (KS3), with 2MB of RAM.
 | `common`, `display`, `usb`, `hid`, `keyboard`, `sound`, `storage` | `aquarius-plus` | `storage` needs reading and writing by sector, within a big file |
 | Z80, `z80gen.py`, debugger | `aquarius-plus` | The Z80N's instructions, NMI, RETI/RETN, counting memory reads (below) |
 | `control`, `control.py` | `aquarius-plus` | The machine's commands |
-| Sound chip | `aquarius-plus` : `ay8910` | Three of them. The counters must be checked against `ym2149.vhd`, as the Aquarius+'s were altered to suit its FPGA |
+| Sound chip | Written new, in `next_sound.c` | The Aquarius+'s (`ay8910`) steps its envelope 16 times where this has 32, and counts differently, so little of it was left |
 | Lines drawn on core 1, with video writes queued | `aquarius-plus` : `aqvideo` | The method, not the code |
 | Menu and settings | `aquarius-plus` | New contents |
 
@@ -74,7 +74,6 @@ source/next/                  the application : main.c, help.txt, Makefile, CMak
 source/components/
     common display usb hid keyboard sound storage network control   from aquarius-plus
     z80/                      with the Z80N ; and the debugger
-    ay8910/                   from aquarius-plus
     nextvideo/                NEW : ula, lores, layer 2, tilemap, sprites, palettes, mixer
     copper/ dma/ ctc/         NEW
     sdcard/                   NEW : the SD card as the Next sees it (SPI commands, sectors)
@@ -264,8 +263,8 @@ This is the first real milestone.
 
 ### 9. Sound
 
-- [ ] Three AY/YMs, their stereo modes, checked against `ym2149.vhd` and `turbosound.vhd`.
-- [ ] The DACs, by every port that reaches them, and by the Copper and DMA.
+- [x] Three AY/YMs, their stereo modes, checked against `ym2149.vhd` and `turbosound.vhd`.
+- [x] The DACs, by every port that reaches them, and by the Copper and DMA.
 - [ ] **Done when** measured frequencies are right to 0.1%, and music and samples play properly.
 
 ### 10. Joysticks and the mouse
