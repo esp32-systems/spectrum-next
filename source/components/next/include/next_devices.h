@@ -53,6 +53,8 @@ uint8_t NXCTCInterrupts(void);
 //      Sound. A set of DACs has bit 0 for A, to bit 3 for D.
 //
 void NXBeeper(uint8_t data);                                                        // Port $FE's bits 4 (speaker) and 3 (MIC)
+void NXSoundInitialise(void);
+void NXSoundEndFrame(int ticks);
 void NXSoundSelect(uint8_t data);                                                   // $FFFD
 void NXSoundWrite(uint8_t data);                                                    // $BFFD
 uint8_t NXSoundRead(bool which);                                                    // which : $BFF5, the chip and register
@@ -63,6 +65,7 @@ void NXSoundChanged(void);                                                      
 //      Keys, joysticks and mouse
 //
 uint8_t NXKeyboardRead(uint8_t rows);                                               // 5 bits, 0 for down
+void NXKeyChanged(uint8_t usbCode,uint8_t modifiers,bool isDown);
 uint8_t NXExtendedKeys(int n);                                                      // NextREGs $B0 to $B2
 void NXKeymapWrite(uint8_t reg,uint8_t data);
 uint8_t NXJoystickRead(int n);                                                      // Port $1F (0) or $37 (1)

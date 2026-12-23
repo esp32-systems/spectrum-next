@@ -136,5 +136,4 @@ void NXRasterPosition(int *line,int *pixel);                                    
 void NXSpeedChanged(void);
 
 void NXCountCycles(int cycles);                                                     // For the statistics
-void NXDrawEmpty(void);                                                             // The picture, until there is a video
 void NXRedrawAll(void);

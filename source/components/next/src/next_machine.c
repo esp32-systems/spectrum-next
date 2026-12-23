@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include "next_module_local.h"
 #include "next_devices.h"
+#include "keyboard_module.h"
 #include "z80_module.h"
 #ifdef CPU_DEBUGGER
 #include "z80_debugger.h"
@@ -127,6 +128,8 @@ bool NXInitialise(void) {
     DBGSetMachine(NXReadMemory,_DebugInfo,_DebugReset);
     #endif
     NXReset(true);
+    KBDSetKeyHandler(NXKeyChanged);
+    NXSoundInitialise();
     return true;
 }
 
@@ -272,6 +275,7 @@ void KEEPINRAM(NXRunFrame)(bool draw) {
     }
     nx.now -= lines * lineTicks;
     if (nx.pulseEnd != 0) nx.pulseEnd = (nx.pulseEnd > lines * lineTicks) ? nx.pulseEnd - lines * lineTicks : 1;
+    NXSoundEndFrame(lines * lineTicks);
     NXEndFrame();
     nx.frameCount++;
 }

@@ -221,10 +221,10 @@ Each phase ends with it working on the PC **and** built for the board, and from 
 
 ### 4. The ULA, keyboard and beeper : a Spectrum
 
-- [ ] The ULA picture, border, flash, shadow screen, scrolling and clip window.
-- [ ] Palettes, the global transparent colour, the fallback colour.
-- [ ] The keyboard, with the Next's extra keys.
-- [ ] The beeper, with timed writes.
+- [x] The ULA picture, border, flash, shadow screen, scrolling and clip window.
+- [x] Palettes, the global transparent colour, the fallback colour.
+- [x] The keyboard, with the Next's extra keys.
+- [x] The beeper, with timed writes.
 - [ ] Contention and the floating bus. (The Z80 counts whole instructions, so this is by instruction, not exact.)
 - [ ] **Done when** a 48K ROM starts, BASIC works, and a few 48K and 128K games play.
 

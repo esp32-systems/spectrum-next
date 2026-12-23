@@ -49,7 +49,26 @@ static bool _ReadBank(int32_t handle,int bank) {
 }
 
 /**
- * @brief      A machine to load a program into : as after a reset, out of configuration mode.
+ * @brief      The palettes : the ULA's as they always are, Layer 2's and the sprites' the index itself.
+ */
+static void _Palettes(void) {
+    NXRegisterWrite(0x43,0);
+    NXRegisterWrite(0x40,0);
+    for (int i = 0;i < 256;i++) {
+        int level = (i & 8) ? 7 : 5;
+        int c = (i & 2 ? level << 6 : 0) | (i & 4 ? level << 3 : 0) | (i & 1 ? level : 0);
+        NXRegisterWrite(0x41,((i & 15) == 11) ? 0xE7 : c >> 1);                     // (Bright magenta isn't transparent.)
+    }
+    for (int p = 0x10;p <= 0x20;p += 0x10) {
+        NXRegisterWrite(0x43,p);
+        for (int i = 0;i < 256;i++) NXRegisterWrite(0x41,i);
+    }
+    NXRegisterWrite(0x43,0);
+}
+
+/**
+ * @brief      A machine to load a program into : as after a reset, out of configuration mode, with
+ *             what the firmware has done by then.
  */
 static void _Prepare(int machine) {
     bool hz60 = nx.hz60;
@@ -59,6 +78,7 @@ static void _Prepare(int machine) {
     nx.nr[0x05] |= hz60 ? 4 : 0;
     NXMapAll();
     memset(nx.bank5,0,0x1B00);
+    _Palettes();                                                                    // (The firmware sets these.)
 }
 
 // *******************************************************************************************
@@ -76,24 +96,6 @@ static const uint8_t nexRegisters[][2] = {
     { 0x19,191 },{ 0x1A,0 },{ 0x1A,255 },{ 0x1A,0 },{ 0x1A,191 },{ 0x1B,0 },{ 0x1B,159 },{ 0x1B,0 },{ 0x1B,255 },
     { 0x32,0 },{ 0x33,0 },{ 0x42,15 },{ 0x4A,0 },{ 0x4B,0xE3 }
 };
-
-/**
- * @brief      The palettes : the ULA's as they always are, Layer 2's and the sprites' the index itself.
- */
-static void _NexPalettes(void) {
-    NXRegisterWrite(0x43,0);
-    NXRegisterWrite(0x40,0);
-    for (int i = 0;i < 256;i++) {
-        int level = (i & 8) ? 7 : 5;
-        int c = (i & 2 ? level << 6 : 0) | (i & 4 ? level << 3 : 0) | (i & 1 ? level : 0);
-        NXRegisterWrite(0x41,((i & 15) == 11) ? 0xE7 : c >> 1);                     // (Bright magenta isn't transparent.)
-    }
-    for (int p = 0x10;p <= 0x20;p += 0x10) {
-        NXRegisterWrite(0x43,p);
-        for (int i = 0;i < 256;i++) NXRegisterWrite(0x41,i);
-    }
-    NXRegisterWrite(0x43,0);
-}
 
 /**
  * @brief      The loading screen, which many programs leave there, or use.
@@ -148,7 +150,7 @@ static bool _LoadNex(int32_t handle) {
     if (header[134] == 0) {
         for (unsigned i = 0;i < sizeof(nexRegisters) / 2;i++) NXRegisterWrite(nexRegisters[i][0],nexRegisters[i][1]);
         NXSoundDAC(1 | 8,0);
-        _NexPalettes();
+        _Palettes();
     }
     if (!_NexScreen(handle,header)) return false;
     if (header[153]) {                                                              // A Copper program
