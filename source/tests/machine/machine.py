@@ -37,7 +37,7 @@ def results(source):
         elif m and table:
             out += [ ("NextREG $%02X : %s" % (r,v),None) for r in table for v in ("$55","$AA") ]
             table = []
-        elif m and not out[-1][0].endswith("$AA"): out.append(("(not checked)",None)) # (That is the loop's second)
+        elif m and not (out and out[-1][0].endswith("$AA")): out.append(("(not checked)",None)) # (That is the loop's second)
     return out
 
 #

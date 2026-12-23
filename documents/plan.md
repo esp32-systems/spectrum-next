@@ -217,7 +217,7 @@ Each phase ends with it working on the PC **and** built for the board, and from 
 - [x] The four CPU speeds, the frame loop for each timing, ULA and line interrupts.
 - [x] The debugger's and `control.py`'s machine parts : NextREGs, slots, any page.
 - [x] Loading `.nex` and `.sna` (48K and 128K).
-- [ ] **Done when** a test program checks each memory, register and interrupt rule.
+- [x] **Done when** a test program checks each memory, register and interrupt rule.
 
 ### 4. The ULA, keyboard and beeper : a Spectrum
 

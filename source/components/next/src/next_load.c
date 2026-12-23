@@ -103,6 +103,7 @@ static void _NexPalettes(void) {
 static bool _NexScreen(int32_t handle,const uint8_t *header) {
     int screen = header[10],more = (screen & 0x40) ? header[152] : 0;
     bool ok = true;
+    if (screen == 0) return true;
     if ((screen & 0x80) == 0 && (screen & 0x1A) == 0 && more != 3) {                // A palette
         if (FSRead(handle,buffer,512) != 512) return false;
         NXRegisterWrite(0x43,(screen & 4) ? 0x01 : (more == 4) ? 0x30 : 0x10);
