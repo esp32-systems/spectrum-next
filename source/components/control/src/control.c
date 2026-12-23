@@ -361,7 +361,7 @@ static void _Report(void) {                                                     
     uint32_t id;
     int count = (argumentCount > 3) ? _Bytes(3,report,MAX_REPORT) : 0;
     if (argumentCount < 3 || !_Number(2,&id) || count < 0) { _Error("arguments",0);return; }
-    USBREPORT r = { .type = arguments[1][0],.device = 99,.vid = id >> 16,.pid = id,.data = report,.length = count };
+    USBREPORT r = { .type = arguments[1][0],.device = 90 + (id & 7),.vid = id >> 16,.pid = id,.data = report,.length = count };
     USBPretend(&r);
     _Reply("OK");
 }

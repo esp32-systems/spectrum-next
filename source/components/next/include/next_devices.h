@@ -89,9 +89,15 @@ void NXSoundChanged(void);                                                      
 uint8_t NXKeyboardRead(uint8_t rows);                                               // 5 bits, 0 for down
 void NXKeyChanged(uint8_t usbCode,uint8_t modifiers,bool isDown);
 uint8_t NXExtendedKeys(int n);                                                      // NextREGs $B0 to $B2
+void NXKeysChanged(void);                                                           // Work them out again.
+bool NXKeyIsDown(uint8_t usbCode);
 void NXKeymapWrite(uint8_t reg,uint8_t data);
 uint8_t NXJoystickRead(int n);                                                      // Port $1F (0) or $37 (1)
 bool NXJoystickThere(int n);                                                        // Is one in a mode that has that port ?
+void NXJoystickInitialise(void);
+void NXJoystickEndFrame(void);
+void NXJoystickKeys(void (*press)(int row,int bit));
+uint8_t NXJoystickMore(void);                                                       // NextREG $B2
 uint8_t NXMouseRead(int n);                                                         // Buttons, X, Y
 int NXButtons(void);                                                                // Drive and NMI, held down
 

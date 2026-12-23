@@ -235,7 +235,7 @@ void KEEPINRAM(NXRegisterWrite)(uint8_t reg,uint8_t data) {
         case 0x02: _ResetRegister(data);return;
         case 0x03: _MachineType(data);return;
         case 0x04: nx.nr[0x04] = data;NXMapLow();return;
-        case 0x05: nx.nr[0x05] = data;nx.hz60 = (data & 4) != 0 && nx.timing != MACHINE_PENTAGON;return;
+        case 0x05: nx.nr[0x05] = data;NXKeysChanged();nx.hz60 = (data & 4) != 0 && nx.timing != MACHINE_PENTAGON;return;
         case 0x06: nx.nr[0x06] = nx.config ? data : (data & ~4) | (nx.nr[0x06] & 4);NXSoundChanged();return;
         case 0x07: nx.nr[0x07] = data & 3;NXSpeedChanged();return;
         case 0x08:
@@ -301,7 +301,8 @@ void KEEPINRAM(NXRegisterWrite)(uint8_t reg,uint8_t data) {
             NXMapSlot(reg & 7);
             return;
         case 0x60: case 0x61: case 0x62: case 0x63: NXCopperRegister(reg,data);return;
-        case 0x68: nx.nr[0x68] = data & 0xFD;NXVideoRegister(reg);return;           // (Bit 3 is ULAplus's own switch.)
+        case 0x0B: nx.nr[0x0B] = data;NXKeysChanged();return;
+        case 0x68: nx.nr[0x68] = data & 0xFD;NXVideoRegister(reg);NXKeysChanged();return;  // (Bit 3 is ULAplus's own switch.)
         case 0x69:
             nx.port123B = (nx.port123B & ~2) | ((data & 0x80) >> 6);
             nx.port7FFD = (nx.port7FFD & ~8) | ((data & 0x40) >> 3);

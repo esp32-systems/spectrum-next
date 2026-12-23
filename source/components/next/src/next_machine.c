@@ -113,7 +113,7 @@ bool NXInitialise(void) {
     #endif
     NXReset(true);
     KBDSetKeyHandler(NXKeyChanged);
-    NXSoundInitialise();
+    NXSoundInitialise();NXJoystickInitialise();
     return true;
 }
 
@@ -279,6 +279,6 @@ void KEEPINRAM(NXRunFrame)(bool draw) {
     if (nx.pulseEnd != 0) nx.pulseEnd = (nx.pulseEnd > lines * lineTicks) ? nx.pulseEnd - lines * lineTicks : 1;
     NXSoundEndFrame(lines * lineTicks);
     NXCopperEndFrame(lines * lineTicks);NXDMAEndFrame(lines * lineTicks);NXCTCEndFrame(lines * lineTicks);
-    NXEndFrame();NXCardEndFrame();
+    NXEndFrame();NXCardEndFrame();NXJoystickEndFrame();
     nx.frameCount++;
 }

@@ -55,12 +55,66 @@ static const KEYMAP keymap[] = {
     { 0x2D,KEY(6,3),SYMBOL,0,KEY(4,0) },{ 0x2E,KEY(6,1),SYMBOL,0,KEY(6,2) },{ 0x38,KEY(0,4),SYMBOL,0,KEY(0,3) },    // - = / _ + ?
 };
 
+static const uint8_t extraKeys[8][2] = {                                            // Those on bits 5 and 6 of the Next's rows
+    { EXTRA(8),EXTRA(3) },{ EXTRA(9),EXTRA(10) },{ EXTRA(11),EXTRA(12) },{ EXTRA(13),EXTRA(14) },
+    { EXTRA(7),EXTRA(6) },{ EXTRA(5),EXTRA(4) },{ EXTRA(15),EXTRA(0) },{ EXTRA(1),EXTRA(2) }
+};
+
+#define KEYS            ((int)(sizeof(keymap) / sizeof(keymap[0])))
+
 static bool down[256];                                                              // By USB code
+static bool changed = true;                                                         // Since these were worked out :
+static uint8_t held[8];                                                             // The rows, 1 for down
+static uint16_t extras;                                                             // $B0 and $B1
 
 /**
  * @brief      A key has gone down or up.
  */
-void NXKeyChanged(uint8_t usbCode,uint8_t modifiers,bool isDown) { down[usbCode] = isDown; }
+void NXKeyChanged(uint8_t usbCode,uint8_t modifiers,bool isDown) { down[usbCode] = isDown;NXKeysChanged(); }
+
+void NXKeysChanged(void) { __atomic_store_n(&changed,true,__ATOMIC_RELEASE); }
+bool NXKeyIsDown(uint8_t usbCode) { return down[usbCode]; }
+
+static void _Press(int key) { if (key != 0) held[(key - 1) / 5] |= 1 << ((key - 1) % 5); }
+
+/**
+ * @brief      Press one of the extra keys, which press others unless that is turned off.
+ */
+static void _PressExtra(const KEYMAP *k) {
+    extras |= 1 << (k->extra - 1);
+    if ((nx.nr[0x68] & 0x10) == 0) { _Press(k->key);_Press(k->with); }
+}
+
+/**
+ * @brief      A joystick is pressing a key.
+ */
+static void _PressByJoystick(int row,int bit) {
+    if (bit < 5) { _Press(KEY(row,bit));return; }
+    for (int i = 0;i < KEYS;i++) if (keymap[i].extra == extraKeys[row][bit - 5]) { _PressExtra(&keymap[i]);return; }
+}
+
+/**
+ * @brief      Work out what is held down.
+ */
+static void _FindHeld(void) {
+    const bool shift = down[0xE1] || down[0xE5];
+    bool punctuation = false;
+    __atomic_store_n(&changed,false,__ATOMIC_RELEASE);                              // (First, so one going down now isn't missed)
+    memset(held,0,sizeof(held));extras = 0;
+    for (int i = 0;i < KEYS;i++) {
+        const KEYMAP *k = &keymap[i];
+        if (!down[k->usb]) continue;
+        if (k->shifted != 0 && shift) {
+            if (k->extra != 0) extras |= 1 << (k->extra - 1);
+            if (k->extra != 0 && (nx.nr[0x68] & 0x10)) continue;
+            punctuation = true;
+            _Press(k->shifted);_Press(k->with);
+        } else if (k->extra != 0) _PressExtra(k);
+        else { _Press(k->key);_Press(k->with); }
+    }
+    if (punctuation) held[0] &= ~1;                                                 // Not CAPS SHIFT as well
+    NXJoystickKeys(_PressByJoystick);
+}
 
 /**
  * @brief      Read port $FE.
@@ -68,19 +122,8 @@ void NXKeyChanged(uint8_t usbCode,uint8_t modifiers,bool isDown) { down[usbCode]
  * @param[in]  rows  The port's top half : a 0 for each row wanted
  */
 uint8_t NXKeyboardRead(uint8_t rows) {
-    uint8_t held[8];
-    const bool shift = down[0xE1] || down[0xE5];
-    bool punctuation = false;
-    memset(held,0,sizeof(held));
-    #define PRESS(k) if ((k) != 0) held[((k) - 1) / 5] |= 1 << (((k) - 1) % 5)
-    for (unsigned i = 0;i < sizeof(keymap) / sizeof(keymap[0]);i++) {
-        const KEYMAP *k = &keymap[i];
-        if (!down[k->usb] || (k->extra != 0 && (nx.nr[0x68] & 0x10))) continue;
-        if (k->shifted != 0 && shift) punctuation = true;
-        PRESS((k->shifted != 0 && shift) ? k->shifted : k->key);PRESS(k->with);
-    }
-    if (punctuation) held[0] &= ~1;                                                 // Not CAPS SHIFT as well
     uint8_t keys = 0;
+    if (__atomic_load_n(&changed,__ATOMIC_ACQUIRE)) _FindHeld();
     for (int i = 0;i < 8;i++) if ((rows & (1 << i)) == 0) keys |= held[i];
     return 0xA0 | (~keys & 0x1F) | ((nx.portFE & 0x10) << 2);                       // Bit 6 is EAR, which hears the speaker
 }
@@ -89,11 +132,6 @@ uint8_t NXKeyboardRead(uint8_t rows) {
  * @brief      The extra keys : NextREG $B0 (0) and $B1 (1). $B2 is the Mega Drive pads' buttons.
  */
 uint8_t NXExtendedKeys(int n) {
-    int keys = 0;
-    for (unsigned i = 0;i < sizeof(keymap) / sizeof(keymap[0]);i++) {
-        if (keymap[i].extra != 0 && down[keymap[i].usb]) keys |= 1 << (keymap[i].extra - 1);
-    }
-    return (n == 0) ? keys : (n == 1) ? keys >> 8 : 0;
+    if (__atomic_load_n(&changed,__ATOMIC_ACQUIRE)) _FindHeld();
+    return (n == 0) ? extras : (n == 1) ? extras >> 8 : NXJoystickMore();
 }
-
-void NXKeymapWrite(uint8_t reg,uint8_t data) { }                                    // (For a PS/2 keyboard : there isn't one.)

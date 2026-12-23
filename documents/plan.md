@@ -269,8 +269,8 @@ This is the first real milestone.
 
 ### 10. Joysticks and the mouse
 
-- [ ] USB pads as Kempston, Sinclair, Cursor and Mega Drive joysticks, both ports.
-- [ ] The Kempston mouse, with its wheel.
+- [x] USB pads as Kempston, Sinclair, Cursor and Mega Drive joysticks, both ports.
+- [x] The Kempston mouse, with its wheel.
 - [ ] **Done when** games play with a pad, and NextZXOS or a paint program works with the mouse, on the board.
 
 ### 11. The menu
