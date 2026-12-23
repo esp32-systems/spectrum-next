@@ -230,7 +230,7 @@ Each phase ends with it working on the PC **and** built for the board, and from 
 
 ### 5. The first measurement on the board
 
-- [ ] The Z80N at 3.5, 7, 14 and 28MHz, with memory in PSRAM.
+- [x] The Z80N at 3.5, 7, 14 and 28MHz, with memory in PSRAM.
 - [ ] The time to draw a line of the worst likely mixture : Layer 2 at 640, tilemap, ULA and sprites. (Dummy drawing will do.)
 - [ ] **Done when** the figures are in `limits.md`, and the design is kept, or changed here.
 

@@ -12,9 +12,9 @@ It is modelled on `/aux/claude/aquarius-plus`, by the same owner, Paul Robson. R
 
 ## Where it is now
 
-- **Phases 1 to 3 are done** : the framework, the Z80N, and the machine (memory, NextREGs, ports, interrupts, frame loop, loading `.nex` and `.sna`). It all runs on the PC.
-- **There is no picture, keyboard or sound yet.** Those are phase 4. The devices that aren't there are empty functions in `source/components/next/src/next_empty.c`, declared in `next_devices.h`.
-- The board has only run phase 1, the empty machine.
+- **Phases 1 to 3 are done, and 4 but for trying games** : the framework, the Z80N, the machine, and the ULA with keyboard and beeper. **Phase 5 is started** : the CPU has been measured on the board (`limits.md`), the other layers' drawing hasn't.
+- It runs on the PC and the board. On the board core 1 draws, from a queue (`next_video.c`).
+- The beeper hasn't been listened to. The devices that aren't there are empty functions in `source/components/next/src/next_empty.c`, declared in `next_devices.h`.
 - divMMC and Multiface are written but not tested. That is phase 8.
 - The directory is a local git repository, not pushed anywhere.
 
@@ -62,4 +62,4 @@ The same as `aquarius-plus`'s :
 
 ## What is left
 
-Phases 4 to 15 of `plan.md`. Next : phase 4, the ULA, keyboard and beeper.
+The rest of `plan.md`. Next : the last of phase 5, then phase 6, Layer 2, the tilemap and sprites.

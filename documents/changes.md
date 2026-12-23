@@ -4,6 +4,15 @@ What has changed, newest first.
 
 ## 23rd December 2026
 
+### Phase 5, started : on the board
+
+- Drawing is done by core 1, from a queue with copies of the registers and the ULA's bytes. 28MHz went from 0.55 to 2.4 times real speed, flat out.
+- The boot ROM starts on the board, and looks for its SD card.
+
+### Phase 4 : a Spectrum
+
+- The ULA's picture, palettes, keyboard, beeper, contention and floating bus. The 48K and 128K ROMs start, and BASIC works. Games wait for phase 8, to load them.
+
 ### Phase 3 : the machine
 
 - Memory, NextREGs, ports, the four speeds, each frame timing, ULA and line interrupts, hardware IM 2, NMI.

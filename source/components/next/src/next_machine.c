@@ -107,6 +107,7 @@ int Z80Execute(int cycles) { return Z80ExecuteInstructions(cycles); }
  */
 bool NXInitialise(void) {
     if (!NXMemoryInitialise()) { LOG("No memory for the RAM");return false; }
+    if (!NXVideoInitialise()) { LOG("No memory for the video");return false; }
     #ifdef CPU_DEBUGGER
     DBGSetMachine(NXReadMemory,_DebugInfo,_DebugReset);
     #endif

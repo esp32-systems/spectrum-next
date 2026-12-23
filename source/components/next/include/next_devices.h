@@ -17,6 +17,7 @@
 //
 //      The picture
 //
+bool NXVideoInitialise(void);
 void NXStartFrame(bool draw);
 void NXEndLine(int row);                                                            // Of the frame : 0 is 32 before the 192
 void NXEndFrame(void);

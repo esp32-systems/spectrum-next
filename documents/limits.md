@@ -2,17 +2,20 @@
 
 What this emulator can't do, or does differently from a real ZX Spectrum Next.
 
-**Nothing is built yet, so these are what is expected from the plan.** Each is to be replaced by what is measured or found.
+The emulator is still being built, so some of these are what is expected. Each is to be replaced by what is measured or found.
 
 ## Speed, on the board
 
-Not measured. Phase 5 of `plan.md` is the first measurement, and phase 12 the full one.
+Measured on 23rd December 2026, running ZEXDOC from PSRAM with the ULA's picture only, and no Layer 2, tilemap, sprites, Copper or DMA yet :
 
-| Next speed | Expected |
+| Next speed | Flat out, times real speed |
 | --- | --- |
-| 3.5MHz, 7MHz | Full speed |
-| 14MHz | Full speed for most programs |
-| 28MHz | Slower than a real one for some programs. Drawn frames are dropped first |
+| 3.5MHz | 7.9 |
+| 7MHz | 7.1 |
+| 14MHz | 3.8 |
+| 28MHz | 2.4 |
+
+At 28MHz and real speed the machine takes 45% of core 0, and drawing the ULA 31% of core 1. ZEXDOC is small, so most of it stays in the cache : bigger programs will be slower. Phase 12 of `plan.md` measures real ones.
 
 The PC is expected to do all of it.
 
