@@ -1,0 +1,5 @@
+  -speed <n>       run at n times the speed (1-16) ; 0 is flat out
+  -frames <n>      run for n frames, then close
+  -screenshot <file>   save the display, as a PPM file on the PC, when it closes
+
+Example : next -storage mycard

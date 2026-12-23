@@ -1,0 +1,56 @@
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Name :      next_module.h
+//      Purpose :   The ZX Spectrum Next : the machine, interface.
+//      Date :      23rd December 2026
+//      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+//
+// *******************************************************************************************
+// *******************************************************************************************
+
+#pragma once
+
+#include <stdint.h>
+#include <stdbool.h>
+
+#include "common_module.h"
+
+//
+//      Time is counted in ticks of the 28MHz master clock, as the Z80's speed can change at any
+//      moment. A T-state is 8 ticks at 3.5MHz, and 1 at 28MHz.
+//
+#define NX_CLOCK_MHZ        (28)
+#define NX_TICKS_PER_PIXEL  (4)                                                     // Of 256 across
+
+bool NXInitialise(void);                                                            // Set up and reset. false : no memory
+void NXReset(bool hard);                                                            // hard : as if turned off and on
+void NXRunFrame(bool draw);
+int NXFrameTicks(void);                                                             // How long a frame is, now
+uint32_t NXGetFrameCount(void);
+
+uint8_t NXReadMemory(uint16_t address);                                             // Memory, as the Z80 sees it now
+void NXWriteMemory(uint16_t address,uint8_t data);
+uint8_t NXReadPort(int port);                                                       // 16 bits, as the Z80 does
+void NXWritePort(int port,uint8_t data);
+
+//
+//      Running in real time (next_run.c)
+//
+#define NX_MAX_SPEED        (16)
+
+typedef struct _NXSTATISTICS {                                                      // Since it started
+    uint64_t cycles;                                                                // T-states run
+    uint64_t busy;                                                                  // Microseconds running the machine
+    uint32_t frames,drawn;
+} NXSTATISTICS;
+
+bool NXUpdate(void);                                                                // Run a frame, if it is time to
+void NXSetSpeed(int times);                                                         // Times real speed, 0 for flat out
+int NXGetSpeed(void);
+void NXPause(bool on);
+bool NXIsPaused(void);
+void NXRunFrames(uint32_t frames);                                                  // Run these, then pause.
+uint32_t NXFramesLeft(void);
+void NXDrawNextFrame(void);
+const NXSTATISTICS *NXGetStatistics(void);

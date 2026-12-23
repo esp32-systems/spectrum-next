@@ -1,0 +1,35 @@
+# Sources
+
+Where the facts in `hardware.md`, and the behaviour emulated, came from. No code was copied from any of these : they were read to find out what the machine does. Where they disagree, the first in this list is followed.
+
+| Source | What was taken from it |
+| --- | --- |
+| The FPGA, https://gitlab.com/SpectrumNext/ZX_Spectrum_Next_FPGA, branch `30205`, commit `48d6d24`, 19th December 2026 (GPLv3) | |
+| `cores/zxnext/src/zxnext.vhd` | Memory decoding, paging, contention, the wait state, reset values, how many CTCs |
+| `src/video/zxula_timing.vhd`, `zxula.vhd` | Lines, frames, interrupts, contention |
+| `src/device/divmmc.vhd`, `multiface.vhd`, `copper.vhd` | Those parts |
+| `nextreg.txt`, `ports.txt` | What each register and port does |
+| https://github.com/tomaz/zx-next-dev-guide (GNU Free Documentation License) | Explanations |
+| https://wiki.specnext.dev/, https://www.specnext.com/ | The Z80N's instructions, sprites, the DMA |
+| MAME, `src/mame/sinclair/next` at `e025bfc` (BSD) | Comparison only. **None of its code is used** |
+
+## Where they differ
+
+- The colour where everything is transparent is `$E3` after a reset. The page of ports on specnext.com, for an older core, says 0.
+- `ports.txt` describes eight CTC channels. There are four.
+
+## Code from elsewhere
+
+Everything else is the owner's, from `aquarius-plus` at commit `2df5cfc`, except :
+
+| | |
+| --- | --- |
+| `components/display/src/lt8912b.c`, `esp_lcd_lt8912b.h` | Espressif's HDMI bridge driver, Apache 2.0 (`LICENSE.lt8912b`) |
+| `components/z80/debugger/debugger_font.c` | The font, from the Neo6502 firmware, MIT |
+| TinyUSB, ESP-IDF, esp_codec_dev | Downloaded when building, not kept here |
+
+## Other documents
+
+- Zilog's Z80 CPU User Manual, and "The Undocumented Z80 Documented" by Sean Young : the Z80.
+- USB HID Usage Tables : `usb_keycodes.h`.
+- Olimex's ESP32-P4-PC manual and demos : the board.
