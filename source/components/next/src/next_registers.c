@@ -52,6 +52,18 @@ static const uint8_t hardValues[][2] = {
     { 0x8A,0 },{ 0x8C,0 },{ 0x8F,0 },
 };
 
+static int frameRate = 0;                                                           // The menu's : 1 50Hz, 2 60Hz always
+
+/**
+ * @brief      Set 50 or 60Hz, from what the program and the menu say.
+ */
+static void _SetRate(void) {
+    nx.hz60 = (frameRate != 0 ? frameRate == 2 : (nx.nr[0x05] & 4) != 0) && nx.timing != MACHINE_PENTAGON;
+}
+
+int NXGetFrameRate(void) { return frameRate; }
+void NXSetFrameRate(int rate) { frameRate = rate;_SetRate(); }
+
 /**
  * @brief      Reset the registers, and what they control.
  */
@@ -61,7 +73,7 @@ void NXRegisterReset(bool hard) {
         for (unsigned i = 0;i < sizeof(hardValues) / 2;i++) nx.nr[hardValues[i][0]] = hardValues[i][1];
         nx.config = nx.bootROM = true;
         nx.machine = MACHINE_PLUS3;nx.timing = MACHINE_PLUS3;
-        nx.timingLock = false;nx.hz60 = false;
+        nx.timingLock = false;_SetRate();
         nx.resetType = 4;
     } else {
         nx.resetType = ((nx.resetType & 4) >> 1) | ((nx.resetType & 3) ? 1 : 0);
@@ -202,7 +214,7 @@ static void _MachineType(uint8_t data) {
     nx.bootROM = false;
     if ((data & 0x80) && !nx.timingLock && (data & 8) == 0) {
         nx.timing = (timing == 0) ? MACHINE_48 : (timing <= 4) ? timing : MACHINE_PLUS3;
-        if (nx.timing == MACHINE_PENTAGON) nx.hz60 = false;
+        _SetRate();
     }
     if (data & 8) nx.timingLock = !nx.timingLock;
     if (nx.config && type >= 1 && type <= 4) nx.machine = type;
@@ -235,7 +247,7 @@ void KEEPINRAM(NXRegisterWrite)(uint8_t reg,uint8_t data) {
         case 0x02: _ResetRegister(data);return;
         case 0x03: _MachineType(data);return;
         case 0x04: nx.nr[0x04] = data;NXMapLow();return;
-        case 0x05: nx.nr[0x05] = data;NXKeysChanged();nx.hz60 = (data & 4) != 0 && nx.timing != MACHINE_PENTAGON;return;
+        case 0x05: nx.nr[0x05] = data;NXKeysChanged();_SetRate();return;
         case 0x06: nx.nr[0x06] = nx.config ? data : (data & ~4) | (nx.nr[0x06] & 4);NXSoundChanged();return;
         case 0x07: nx.nr[0x07] = data & 3;NXSpeedChanged();return;
         case 0x08:

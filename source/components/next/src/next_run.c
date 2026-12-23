@@ -80,6 +80,7 @@ const NXSTATISTICS *NXGetStatistics(void) { return &statistics; }
  */
 bool KEEPINRAM(NXUpdate)(void) {
     static uint64_t lastDrawn = 0;
+    if (NXMenuUpdate()) return false;
     if (paused && framesLeft == 0) return false;
     const int frameTicks = NXFrameTicks();                                          // (It can change : 50 or 60Hz.)
     const uint64_t frameTime = frameTicks / NX_CLOCK_MHZ;

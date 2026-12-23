@@ -11,6 +11,7 @@
 
 test:
 	python3 input.py
+	python3 menu.py
 
 emulator compile clean:
 

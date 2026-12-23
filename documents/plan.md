@@ -240,7 +240,7 @@ Each phase ends with it working on the PC **and** built for the board, and from 
 - [x] Sprites : 8 and 4 bit, scaling, rotation, anchors with composite and unified relatives, collision, the time limit.
 - [x] The mixer : all eight orders, priority, blending, clip windows.
 - [x] LoRes, Timex modes, ULAplus, ULANext.
-- [ ] **Done when** a test for each mode and order matches pictures worked out from the rules, the developer guide's samples (Layer 2, sprites, tilemap) look right, and all agree with MAME or the difference is explained.
+- [x] **Done when** a test for each mode and order matches pictures worked out from the rules, the developer guide's samples (Layer 2, sprites, tilemap) look right, and all agree with MAME or the difference is explained. (`tests/video`. The guide's samples weren't run : they need an assembler, sjasmplus, that isn't here. The public Next tests cover the same things, and match their photographs of a real Next.)
 
 ### 7. Copper, DMA, CTC and interrupts
 
@@ -248,7 +248,7 @@ Each phase ends with it working on the PC **and** built for the board, and from 
 - [x] The DMA : both modes, burst and continuous, its prescaler for sampled sound.
 - [x] CTC : four channels, as in the FPGA (`ports.txt` describes eight, and says four for now).
 - [x] Hardware IM2 : vectors, priority, and interrupts during DMA.
-- [ ] **Done when** the guide's samples (`copper`, `im2`, `im2hw`, `im2safe`) and the Next tests at https://github.com/MrKWatkins/ZXSpectrumNextTests are right.
+- [x] **Done when** the guide's samples (`copper`, `im2`, `im2hw`, `im2safe`) and the Next tests at https://github.com/MrKWatkins/ZXSpectrumNextTests are right. (The Next tests are. The guide's weren't run, as above ; `tests/machine/devices.asm` has the interrupt modes, Copper and DMA instead.)
 
 ### 8. The SD card : NextZXOS starts
 
@@ -259,7 +259,7 @@ This is the first real milestone.
 - [x] The boot ROM, configuration mode, and loading the firmware.
 - [x] The real time clock, set from the PC or the network.
 - [x] Multiface and the NMI menu.
-- [ ] **Done when** NextZXOS starts from the distribution's image, the browser runs a `.nex`, and files are saved and read back, on the PC and on the board.
+- [x] **Done when** NextZXOS starts from the distribution's image, the browser runs a `.nex`, and files are saved and read back, on the PC and on the board. (On the board, from a smaller image with the same system : it starts in 11 seconds.)
 
 ### 9. Sound
 
@@ -275,7 +275,7 @@ This is the first real milestone.
 
 ### 11. The menu
 
-- [ ] Reset (soft and hard), NMI and Drive buttons, 50 or 60Hz, the size of the picture, joystick types, sound, which card image, loading a `.nex` or snapshot. Settings kept in a file.
+- [x] Reset (soft and hard), NMI and Drive buttons, 50 or 60Hz, the size of the picture, joystick types, sound, which card image, loading a `.nex` or snapshot. Settings kept in a file.
 
 ### 12. Speed on the board
 

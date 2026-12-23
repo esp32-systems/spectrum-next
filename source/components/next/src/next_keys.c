@@ -70,7 +70,10 @@ static uint16_t extras;                                                         
 /**
  * @brief      A key has gone down or up.
  */
-void NXKeyChanged(uint8_t usbCode,uint8_t modifiers,bool isDown) { down[usbCode] = isDown;NXKeysChanged(); }
+void NXKeyChanged(uint8_t usbCode,uint8_t modifiers,bool isDown) {
+    if (isDown && NXMenuKey(usbCode)) return;
+    down[usbCode] = isDown;NXKeysChanged();
+}
 
 void NXKeysChanged(void) { __atomic_store_n(&changed,true,__ATOMIC_RELEASE); }
 bool NXKeyIsDown(uint8_t usbCode) { return down[usbCode]; }

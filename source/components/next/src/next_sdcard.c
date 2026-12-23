@@ -53,6 +53,7 @@ typedef struct _SDCARD {
 } SDCARD;
 
 static SDCARD cards[CARDS] = { { .handle = -1 },{ .handle = -1 } };
+static char names[CARDS][FS_MAXFILENAMESIZE+1];                                     // Kept even if one isn't there
 static int selected = -1;
 static uint8_t latch = 0xFF;                                                        // From the last exchange
 
@@ -69,6 +70,7 @@ bool NXInsertCard(int n,char *fileName) {
     SDCARD *c = &cards[n];
     if (c->handle >= 0) FSClose(c->handle);
     memset(c,0,sizeof(SDCARD));
+    snprintf(names[n],sizeof(names[n]),"%s",fileName == NULL ? "" : fileName);
     c->handle = -1;c->idle = true;
     if (fileName == NULL) return true;
     c->handle = FSOpenMode(fileName,FSMODE_READ | FSMODE_WRITE);
@@ -80,6 +82,7 @@ bool NXInsertCard(int n,char *fileName) {
     return true;
 }
 
+const char *NXCardName(int n) { return names[n]; }
 bool NXCardInserted(int n) { return n >= 0 && n < CARDS && cards[n].handle >= 0; }
 
 // *******************************************************************************************

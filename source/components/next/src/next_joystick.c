@@ -24,7 +24,6 @@
 
 #define NO_KEY          (7)                                                         // Row 0, bit 7
 #define STICK_PUSHED    (64)                                                        // Of 127
-#define MOUSE_SLOWER    (3)                                                         // USB mice count finer than PS/2's.
 
 //
 //      The buttons, in the order the Next has them.
@@ -56,9 +55,11 @@ static const uint8_t fixedKeys[3][5] = {                                        
 static uint8_t userKeys[2][16];                                                     // Chosen by the program
 static int keyAddress = 0;                                                          // Where the next is put, 9 bits
 static bool keysForPads = false;                                                    // and that it is to here
+static int always[2] = { 0,0 };                                                     // The menu's : a type + 1, or 0
+static int mouseDivisor = 3;                                                        // USB mice count finer than PS/2's.
 static uint16_t state[2];                                                           // JOY_ values
 
-#define TYPE(n)         ((n) == 0 ? ((nx.nr[0x05] >> 6) & 3) | ((nx.nr[0x05] >> 1) & 4) : ((nx.nr[0x05] >> 4) & 3) | ((nx.nr[0x05] << 1) & 4))
+#define TYPE(n)         (always[n] != 0 ? always[n] - 1 : (n) == 0 ? ((nx.nr[0x05] >> 6) & 3) | ((nx.nr[0x05] >> 1) & 4) : ((nx.nr[0x05] >> 4) & 3) | ((nx.nr[0x05] << 1) & 4))
 
 // *******************************************************************************************
 //
@@ -180,7 +181,7 @@ uint8_t NXMouseRead(int n) {
     }
     HIDGetMouseMovement(&now[0],&now[1]);
     for (int i = 0;i < 2;i++) {
-        const int whole = MOUSE_SLOWER << (nx.nr[0x0A] & 3);                        // Twice as fast as normal, normal, half, quarter
+        const int whole = mouseDivisor << (nx.nr[0x0A] & 3);                        // Twice as fast as normal, normal, half, quarter
         over[i] += (now[i] - last[i]) * 2;last[i] = now[i];
         const int moved = over[i] / whole;
         over[i] -= moved * whole;
@@ -188,5 +189,13 @@ uint8_t NXMouseRead(int n) {
     }
     return position[n - 1];
 }
+
+//
+//      The menu's settings
+//
+int NXGetJoystick(int n) { return always[n]; }
+void NXSetJoystick(int n,int type) { always[n] = type;NXKeysChanged(); }
+int NXGetMouseDivisor(void) { return mouseDivisor; }
+void NXSetMouseDivisor(int divisor) { mouseDivisor = divisor; }
 
 void NXJoystickInitialise(void) { memset(userKeys,NO_KEY,sizeof(userKeys)); }

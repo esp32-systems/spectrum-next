@@ -374,6 +374,13 @@ static void _Keys(void) {
     _Reply("OK");
 }
 
+static void _Menu(void) {                                                           // Nothing if it is shut
+    _Reply("OK");
+    if (!NXMenuIsOpen()) return;
+    _AddText(" %X ",NXMenuGetSelected());
+    for (int row = 0;row < NX_MENU_ROWS;row++) _AddHex((const uint8_t *)NXMenuGetText(row),NX_MENU_COLUMNS);
+}
+
 static void _Network(void) {
     uint32_t in;
     if (_Number(1,&in)) NETPretendCable(in != 0);
@@ -503,6 +510,7 @@ static void _Execute(void) {
     else if (strcmp(word,"REPORT") == 0) _Report();
     else if (strcmp(word,"NETWORK") == 0) _Network();
     else if (strcmp(word,"KEYS") == 0) _Keys();
+    else if (strcmp(word,"MENU") == 0) _Menu();
     else if (strcmp(word,"STATS") == 0) _Statistics();
     else if (strcmp(word,"SOUND") == 0) _Sound();
     else if (strcmp(word,"TASKS") == 0) _Tasks();

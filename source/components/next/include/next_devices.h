@@ -89,6 +89,9 @@ void NXSoundChanged(void);                                                      
 uint8_t NXKeyboardRead(uint8_t rows);                                               // 5 bits, 0 for down
 void NXKeyChanged(uint8_t usbCode,uint8_t modifiers,bool isDown);
 uint8_t NXExtendedKeys(int n);                                                      // NextREGs $B0 to $B2
+bool NXMenuUpdate(void);                                                            // true if it is open
+bool NXMenuKey(uint8_t code);                                                       // true if it was the menu's
+bool NXSaveSettings(void);
 void NXKeysChanged(void);                                                           // Work them out again.
 bool NXKeyIsDown(uint8_t usbCode);
 void NXKeymapWrite(uint8_t reg,uint8_t data);

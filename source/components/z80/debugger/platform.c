@@ -82,7 +82,7 @@ static void DrawRow(uint8_t *fb,int row) {
         int x = X_ORIGIN + (col * CELL_WIDTH + dbgRowShift[row]) * SCALE;
         if (x + CELL_WIDTH * SCALE > X_ORIGIN + AREA_WIDTH) continue;               // (Shifted off the edge.)
         if ((cell->colours & 15) != DBG_BACKGROUND) Fill(fb,x,y,CELL_WIDTH * SCALE,CELL_HEIGHT * SCALE,cell->colours & 15);
-        const uint8_t *glyph = debuggerFont + (cell->character - 0x20) * 5;
+        const uint8_t *glyph = commonFont + (cell->character - 0x20) * 5;
         for (int column = 0;column < 5;column++) {                                  // Each column, runs of set pixels.
             uint8_t bits = glyph[column];
             for (int line = 0;line < 7;) {

@@ -44,6 +44,7 @@ bool NXLoadProgram(char *fileName);                                             
 int NXSoundCapture(void (*function)(int16_t left,int16_t right));                    // For tests. Samples a second
 bool NXInsertCard(int n,char *fileName);                                            // 0 or 1, an image file, or NULL
 bool NXCardInserted(int n);
+const char *NXCardName(int n);                                                      // "" for none. (It may not be there.)
 bool NXLoadROM(char *fileName,bool machine);                                        // machine : be what they are for, and start
 
 //
@@ -56,6 +57,31 @@ bool NXLoadROM(char *fileName,bool machine);                                    
 #define NX_TEST_EXIT        (0xD7)
 
 void NXStartTest(const uint8_t *data,int size);
+
+//
+//      The menu (next_menu.c), and what it sets
+//
+#define NX_MENU_COLUMNS     (46)
+#define NX_MENU_ROWS        (24)
+#define NX_JOYSTICK_TYPES   (9)
+#define NX_MOUSE_SPEEDS     (8)
+
+void NXMenuOpen(void);
+void NXMenuClose(void);
+bool NXMenuIsOpen(void);                                                            // The Next is stopped.
+const char *NXMenuGetText(int row);                                                 // What it shows (control.py)
+int NXMenuGetSelected(void);                                                        // The row chosen
+void NXLoadSettings(char *cards[2]);                                                // And put in the cards : these, or those saved
+int NXGetFrameRate(void);                                                           // 0 the program's, 1 50Hz, 2 60Hz
+void NXSetFrameRate(int rate);
+bool NXGetWide(void);                                                               // The picture fills the display
+void NXSetWide(bool wide);
+int NXGetVolume(void);                                                              // 0-100
+void NXSetVolume(int volume);
+int NXGetJoystick(int n);                                                           // 0 the program's, or a type + 1
+void NXSetJoystick(int n,int type);
+int NXGetMouseDivisor(void);                                                        // 1-8
+void NXSetMouseDivisor(int divisor);
 
 //
 //      Running in real time (next_run.c)

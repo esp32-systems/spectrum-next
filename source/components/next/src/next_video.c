@@ -54,6 +54,11 @@ void NXVideoRegister(uint8_t reg) { }                                           
 //
 // *******************************************************************************************
 
+static bool wide = false;                                                           // Fill the display, not in proportion
+
+bool NXGetWide(void) { return wide; }
+void NXSetWide(bool on) { wide = on;NXRedrawAll(); }
+
 /**
  * @brief      Put the line on the display, if it has changed.
  */
@@ -70,6 +75,15 @@ static void KEEPINRAM(_ShowLine)(int line,bool always) {
     if (!always && shown[line] == hash) return;
     shown[line] = hash;
     uint8_t *buffer = DSPRowBuffer(),*p = buffer + (DSP_WIDTH - WIDTH * 3) / 2 * DSP_BYTES_PER_PIXEL;
+    if (wide) {                                                                     // Each half is two
+        p = buffer;
+        for (int i = 0;i < WIDTH * 2;i++,p += 6) {
+            const uint32_t c = rgb[half[i]];
+            p[0] = p[3] = c;p[1] = p[4] = c >> 8;p[2] = p[5] = c >> 16;
+        }
+        DSPRowOutput(buffer,0,DSP_STRIDE,line * 3,3);
+        return;
+    }
     memset(buffer,0,DSP_STRIDE);
     for (int i = 0;i < WIDTH * 2;i += 2) {                                          // Two halves are three : the middle is both
         const uint32_t a = rgb[half[i]],b = rgb[half[i + 1]];

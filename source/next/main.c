@@ -9,7 +9,7 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Runs the Next in real time. Scroll Lock stops it, in the debugger (the runtime's -debug
+//      Runs the Next in real time. Print Screen or F12 opens its menu. Scroll Lock stops it, in the debugger (the runtime's -debug
 //      starts it stopped).
 //
 //      In the runtime, these options can be given too (help.txt) :
@@ -21,7 +21,7 @@
 //                              prints a character by port $D3, and ends with an exit code by $D7
 //          -rom <file>         Load ROMs (a file in the storage), and be the machine they are for
 //          -load <file>        Load a .nex, .sna or .snx (a file in the storage), and start it
-//          -sd <file>          The SD card : an image file in the storage (next.img if not given)
+//          -sd <file>          The SD card : an image file in the storage (else the menu's, or next.img)
 //          -sd2 <file>         A second
 //          -sound <file>       Save the sound (a WAV file on the PC)
 //          -dump <file>        Save memory from $C000 up, as the Z80 sees it, when it closes
@@ -34,11 +34,12 @@
 #include "z80_debugger.h"
 #endif
 
+static int speed = -1;                                                              // -speed
 static uint32_t framesWanted = 0;                                                   // -frames, 0 for no limit
 static const char *pictureFile = NULL;                                              // -screenshot
 static const char *testFile = NULL;                                                 // -test
 static char *romFile = NULL,*loadFile = NULL;                                       // -rom, -load
-static char *cardFile[2] = { "next.img",NULL };                                      // -sd, -sd2
+static char *cardFile[2] = { NULL,NULL };                                           // -sd, -sd2
 static FILE *soundFile = NULL;                                                      // -sound
 static const char *dumpFile = NULL;                                                 // -dump
 
@@ -49,7 +50,7 @@ static void _Options(void) {
     for (int i = 0;i < COMArgumentCount();i++) {
         char *option = COMArgument(i),*value = COMArgument(i + 1);
         if (value == NULL) continue;
-        if (strcmp(option,"-speed") == 0) NXSetSpeed(atoi(value));
+        if (strcmp(option,"-speed") == 0) speed = atoi(value);
         if (strcmp(option,"-frames") == 0) framesWanted = atoi(value);
         if (strcmp(option,"-screenshot") == 0) pictureFile = value;
         if (strcmp(option,"-test") == 0) testFile = value;
@@ -135,12 +136,13 @@ int MAINPROGRAM(void) {
     SNDInitialise();
     STGInitialise();
     NETInitialise();
-    _Options();
     if (!NXInitialise()) return 1;
+    _Options();
     #ifdef CPU_DEBUGGER
     DBGSetIdle(CTLUpdate);                                                          // Commands work in the debugger too.
     #endif
-    for (int i = 0;i < 2;i++) if (cardFile[i] != NULL && !NXInsertCard(i,cardFile[i])) LOG("There is no card %s",cardFile[i]);
+    NXLoadSettings(cardFile);
+    if (speed >= 0) NXSetSpeed(speed);
     if (romFile != NULL && !NXLoadROM(romFile,true)) { LOG("Can't load %s",romFile);return 1; }
     if (loadFile != NULL && !NXLoadProgram(loadFile)) { LOG("Can't load %s",loadFile);return 1; }
     if (testFile != NULL && !_StartTest()) { LOG("Can't run %s",testFile);return 1; }

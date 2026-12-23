@@ -90,6 +90,7 @@ include_directories(${CMAKE_BINARY_DIR}/generated)
 include_directories(${LIBDIR}/z80/debugger)
 
 file(GLOB_RECURSE SHARED_LIB
+    "${LIBDIR}/common/src/font.c"
     "${LIBDIR}/keyboard/src/*.c"
     "${LIBDIR}/hid/src/*.c"
     "${LIBDIR}/z80/src/*.c"
