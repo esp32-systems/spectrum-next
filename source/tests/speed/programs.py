@@ -32,7 +32,7 @@ def wait(link,seconds):                                                         
 
 def typed(link,text):
     for c in text:
-        control.PressKeys(link,{ " ":"space","\n":"enter",'"':"shift+'" }.get(c,c),0.05);time.sleep(0.05)
+        control.PressKeys(link,{ " ":"space","\n":"enter",'"':"shift+'" }.get(c,c),0.05);time.sleep(0.13)
 
 def pad(link,x,y,buttons): link.Command("REPORT","G","12340001","%02X%02X%02X%02X" % (x,y,buttons & 255,buttons >> 8))
 

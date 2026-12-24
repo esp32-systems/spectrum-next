@@ -38,6 +38,7 @@
 #include "freertos/queue.h"
 #include "esp_private/gdma.h"
 #include "esp_private/gdma_link.h"
+#include "hal/cache_ll.h"
 
 static uint8_t *frameBuffer = NULL;
 
@@ -136,6 +137,34 @@ uint8_t *DSPRowBuffer(void) {
     return row;
 }
 
+//
+//      In a list each line has four words : its flags and length, its address, the next, and one not used.
+//      gdma_link_mount_buffers() checks everything each time, which takes longer than the rest of this.
+//
+#define LIST_WORDS          (4)
+
+static int listRows[ROW_BUFFERS];                                                   // Lines each one's lists are made for
+static volatile uint32_t *rowGoes[ROW_BUFFERS];                                     // Where the first line's address is
+
+static void _MakeLists(int n,uint8_t *row,int rows) {
+    gdma_buffer_mount_config_t from[ROW_LINES] = { 0 },to[ROW_LINES] = { 0 };       // The same line, to each of its lines
+    for (int r = 0;r < rows;r++) {
+        from[r].buffer = row;
+        to[r].buffer = frameBuffer + r * DSP_STRIDE;
+        from[r].length = to[r].length = DSP_STRIDE;
+        from[r].buffer_alignment = to[r].buffer_alignment = 64;
+    }
+    from[rows-1].flags.mark_eof = 1;
+    from[rows-1].flags.mark_final = to[rows-1].flags.mark_final = GDMA_FINAL_LINK_TO_NULL;
+    if (gdma_link_mount_buffers(rowFrom[n],0,from,rows,NULL) != ESP_OK ||
+        gdma_link_mount_buffers(rowTo[n],0,to,rows,NULL) != ESP_OK) ERROR("Display row");
+    rowGoes[n] = (volatile uint32_t *)CACHE_LL_L2MEM_NON_CACHE_ADDR(gdma_link_get_head_addr(rowTo[n])) + 1;
+    for (int r = 0;r < rows;r++) {                                                  // Is it laid out as it's thought to be ?
+        if (rowGoes[n][r * LIST_WORDS] != (uint32_t)to[r].buffer) ERROR("Display lists");
+    }
+    listRows[n] = rows;
+}
+
 /**
  * @brief      Copy a row built (from DSPRowBuffer()) to the frame buffer, by DMA, which
  *             doesn't use the CPU or the cache. Whole lines are copied (they are then
@@ -154,17 +183,9 @@ void DSPRowOutput(uint8_t *row,int x,int width,int y,int rows) {
     cacheStale = true;
     esp_cache_msync(row,DSP_STRIDE,ESP_CACHE_MSYNC_FLAG_DIR_C2M);
     int n = (row - rowMemory) / DSP_STRIDE;
-    gdma_buffer_mount_config_t from[ROW_LINES] = { 0 },to[ROW_LINES] = { 0 };       // The same line, to each of its lines
-    for (int r = 0;r < rows;r++) {
-        from[r].buffer = row;
-        to[r].buffer = frameBuffer + (y + r) * DSP_STRIDE;
-        from[r].length = to[r].length = DSP_STRIDE;
-        from[r].buffer_alignment = to[r].buffer_alignment = 64;
-    }
-    from[rows-1].flags.mark_eof = 1;
-    from[rows-1].flags.mark_final = to[rows-1].flags.mark_final = GDMA_FINAL_LINK_TO_NULL;
-    if (gdma_link_mount_buffers(rowFrom[n],0,from,rows,NULL) != ESP_OK ||
-        gdma_link_mount_buffers(rowTo[n],0,to,rows,NULL) != ESP_OK) ERROR("Display row");
+    if (listRows[n] != rows) _MakeLists(n,row,rows);                                // Usually only where it goes changes.
+    for (int r = 0;r < rows;r++) rowGoes[n][r * LIST_WORDS] = (uint32_t)(frameBuffer + (y + r) * DSP_STRIDE);
+    __asm__ __volatile__("fence");
     portENTER_CRITICAL(&rowLock);
     readyRows[readyHead++ % ROW_BUFFERS] = n;
     _CopyNext();
