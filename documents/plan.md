@@ -301,12 +301,24 @@ A serious attempt to reach 28MHz on the board. It is measured with real 28MHz pr
 - [x] What comes with the distribution, on the PC, with some pictures compared with MAME's.
 - [x] CP/M, from NextZXOS.
 - [x] 48K and 128K programs.
-- [ ] Pentagon programs. (There were none to try.)
 - [x] A selection of these on the board.
 
 ### 15. Documents
 
 - [x] `README.md`, `gettingstarted.md`, `limits.md`, `components/*.md`, `scripts/*.md`, `aistatus.md`.
+
+### 16. What hasn't been tried
+
+Some of these need a person, or something that isn't here. What goes wrong is put right, and "Not tried" in `limits.md` is changed as each is done.
+
+- [ ] Sound, listened to on the board and the PC : the beeper, the three AYs, and the DACs. (Needs a person. It has only been measured.)
+- [ ] A real USB gamepad, or two, in a game on the board. (Needs a person. The tests pretend to be one.)
+- [ ] A real USB mouse on the board, with `show512` or a paint program. (The same.)
+- [ ] The developer guide's sample programs, compared with what the guide says they show. (Needs the assembler sjasmplus to be installed.)
+- [ ] Pentagon programs. (Needs some : there are none on the Next's card.)
+- [ ] TX-1696 on the board, from a card image with its large sound files. (It works on the PC. The board's image was made without them.)
+- [ ] CP/M on the board. (It works on the PC.)
+- [ ] **Done when** each has been tried, and works or is in `limits.md`.
 
 ### Later, if wanted
 

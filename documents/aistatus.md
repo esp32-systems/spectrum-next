@@ -12,7 +12,7 @@ It is modelled on `/aux/claude/aquarius-plus`, by the same owner, Paul Robson. R
 
 ## Where it is now
 
-- **All 15 phases are done**, but for Pentagon programs (there were none to try). It starts NextZXOS from a card image on the PC and the board, and runs the games and demos on the Next's card, all at full speed. `components/next.md` says how it works inside.
+- **Phases 1 to 15 are done.** Phase 16 is what hasn't been tried : listening to the sound, real USB devices, and some programs. It starts NextZXOS from a card image on the PC and the board, and runs the games and demos on the Next's card, all at full speed. `components/next.md` says how it works inside.
 - On the board core 0 runs the machine and core 1 draws, from a queue (`next_video.c`). Lines are drawn by `next_paint.c`, which paints one layer over another ; `next_layers.c` does the few that need every layer at once.
 - `_RunLine()` in `next_machine.c` is the heart : it runs the Z80 up to whatever is next (an interrupt, the Copper, a CTC, the DMA). Time is in ticks of 28MHz from the start of the frame.
 - Nobody has listened to the sound, or used a real pad or mouse : tests measure them, with pretended USB devices.
@@ -64,4 +64,4 @@ The same as `aquarius-plus`'s :
 
 ## What is left
 
-"Later" in `plan.md` : WiFi, tapes, core 3.03. And "Not tried" in `limits.md`.
+Phase 16 of `plan.md`, some of which needs a person. Then "Later" : WiFi, tapes, core 3.03.
