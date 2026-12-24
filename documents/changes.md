@@ -2,14 +2,26 @@
 
 What has changed, newest first.
 
-## 23rd December 2026
+## 24th December 2026
 
-### Phase 12, started : the board's speed
+### Phases 14 and 15 : programs, and the documents
+
+- The programs on the Next's card were tried on the PC, and a selection on the board : `limits.md`. CP/M works.
+- `README.md`, `gettingstarted.md` and `components/next.md`.
+
+### Phases 12 and 13 : the board's speed
+
+- 28MHz programs run at full speed. The Z80 reads its code through a pointer, not by looking up the page for each byte.
+- The drawing's queue holds a whole frame, so the machine doesn't wait for it. The registers are only copied when they change.
+- Each sound chip is only worked out when it changes. Tones too high to hear are their average.
+- LoRes is painted like the rest, and Layer 2 at 320 and 640 reads four lines at once.
 
 - Lines are drawn by painting the layers over each other, sprites are worked out only when one changes, and the display's pixels are made a word at a time. Drawing takes about half as long.
 - When the machine is late, 30 frames a second are still drawn, not 10.
 - `control.py profile` says where either of the board's cores spends its time.
 - `source/tests/speed` : the Z80 alone (`speed.py`), and real programs (`programs.py`).
+
+## 23rd December 2026
 
 ### Phase 11 : the menu
 

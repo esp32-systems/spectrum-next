@@ -2,36 +2,58 @@
 
 What this emulator can't do, or does differently from a real ZX Spectrum Next.
 
-The emulator is still being built, so some of these are what is expected. Each is to be replaced by what is measured or found.
-
 ## Speed, on the board
 
-Measured on 23rd December 2026, running ZEXDOC from PSRAM with the ULA's picture only, and no Layer 2, tilemap, sprites, Copper or DMA yet :
+All measured on 24th December 2026.
 
-| Next speed | Flat out, times real speed |
-| --- | --- |
-| 3.5MHz | 7.9 |
-| 7MHz | 7.1 |
-| 14MHz | 3.8 |
-| 28MHz | 2.4 |
+**Real programs** hold full speed, with every frame shown. These were measured with `source/tests/speed/programs.py`, some in their games and some at their titles :
 
-At 28MHz and real speed the machine takes 45% of core 0, and drawing the ULA 31% of core 1. ZEXDOC is small, so most of it stays in the cache : bigger programs will be slower. Phase 12 of `plan.md` measures real ones.
+| Program | Its speed | Core 0 busy | Drawing, of core 1 |
+| --- | --- | --- | --- |
+| Halls of the Things | 28MHz | 76% | 14% |
+| Warhawk (title) | 28MHz | 74% | 33% |
+| Revival Survival | 28MHz | 72% | 49% |
+| Tilemap test | 28MHz | 57% | 51% |
+| TX-1696 | 28MHz | 55% | 16% |
+| Lords of Midnight | 28MHz | 32% | 22% |
+| Angry Bloaters | 14MHz | 47% | 56% |
+| Night Knight | 14MHz | 45% | 34% |
+| Spectron 2084 | 14MHz | 8% | 39% |
 
-**Drawing.** Measured by `source/tests/video/worst.py`, with every line different in each frame. There are 20ms for a frame at 50Hz, so anything above that shows fewer frames. The machine itself keeps its speed :
+ScrollNutter (28MHz), Dark Star and Sanxion (3.5MHz) hold it too. Before phase 12, Warhawk ran at 92% with 9 frames a second, and ScrollNutter at 73%.
+
+**The Z80N alone**, flat out, in times real speed (`speed.py`). Below 1 is too slow :
+
+| Doing | 3.5MHz | 7MHz | 14MHz | 28MHz | 28MHz before |
+| --- | --- | --- | --- | --- | --- |
+| Arithmetic in registers | 6.9 | 6.6 | 3.8 | 2.5 | 1.5 |
+| Flags and jumps | 8.0 | 8.3 | 5.0 | 3.3 | 1.8 |
+| 16 bit arithmetic | 8.5 | 7.8 | 4.6 | 2.9 | 1.9 |
+| Reading and writing memory | 8.3 | 8.7 | 5.3 | 3.5 | 2.1 |
+| IX and IY | 7.8 | 7.9 | 4.8 | 3.2 | 1.9 |
+| LDIR | 8.1 | 7.3 | 4.3 | 2.7 | 1.9 |
+| Calls, PUSH and POP | 8.6 | 8.2 | 4.9 | 3.2 | 2.2 |
+| Waiting for a line, by port | 6.0 | 4.7 | 2.6 | 1.6 | 1.2 |
+| 16K of code | 6.7 | 6.9 | 4.0 | 2.6 | 1.5 |
+| Changing the scroll every 2 microseconds | 5.1 | 2.9 | 1.1 | 0.7 | 0.7 |
+
+So 3.5 and 7MHz always hold real speed. Only the last falls short at 28MHz, and no real program has been seen doing that.
+
+**Drawing.** Measured by `source/tests/video/worst.py`, with every line different in each frame. There are 20ms for a frame at 50Hz. Anything above that shows every second or third frame, while the machine keeps its speed :
 
 | On the screen | Time to draw a frame | Before phase 12 |
 | --- | --- | --- |
-| ULA | 12ms | 21ms |
-| ULA, tilemap of 40 columns | 21ms | 49ms |
-| ULA, tilemap of 80 | 35ms | 80ms |
-| Layer 2, 256 across | 18ms | 34ms |
-| Layer 2, 320 | 24ms | 41ms |
-| Layer 2, 640 | 37ms | 58ms |
-| ULA, 128 sprites | 17ms | 37ms |
-| Layer 2 at 320, tilemap of 40, sprites | 37ms | 70ms |
-| Everything, with Layer 2 and tilemap at 640 | 57ms | 107ms |
+| ULA | 9ms | 21ms |
+| ULA, tilemap of 40 columns | 17ms | 49ms |
+| ULA, tilemap of 80 | 29ms | 80ms |
+| Layer 2, 256 across | 12ms | 34ms |
+| Layer 2, 320 | 16ms | 41ms |
+| Layer 2, 640 | 24ms | 58ms |
+| ULA, 128 sprites | 13ms | 37ms |
+| Layer 2 at 320, tilemap of 40, sprites | 30ms | 70ms |
+| Everything, with Layer 2 and tilemap at 640 | 48ms | 107ms |
 
-Lines that haven't changed since the last frame aren't put on the display again, so many programs do better.
+Lines that haven't changed since the last frame aren't put on the display again, so most programs do better. Blending and stencil are slower than these.
 
 The PC does all of it.
 
@@ -49,7 +71,7 @@ It follows core 3.02.05, the newest source found. The distribution of November 2
 - The Raspberry Pi accelerator, and what uses it.
 - The expansion bus, and anything plugged into it.
 - The FPGA's flash memory, XADC and DNA registers.
-- WiFi and tapes, at first. They are in "Later" in the plan.
+- WiFi, and tapes in the tape socket. NextZXOS's `.tapein` plays `.tap` files from the card.
 - CTC channels 4 to 7. A real one hasn't got them either, at this version.
 
 ## Differences
@@ -58,6 +80,8 @@ It follows core 3.02.05, the newest source found. The distribution of November 2
 - **50Hz on the board** : its display is always 60Hz, so one frame in five is shown twice, and scrolling isn't quite smooth. The Next's own 60Hz setting avoids it.
 - **The picture** : on the board the top and bottom 8 of the 256 lines aren't shown, on the PC either.
 - **The SD card** is an image file, not the board's card itself. The file must be smaller than 4GB.
+- **The mouse on the PC** stops at the edge of the window.
+- **Tones above 21kHz**, which can't be heard, are made as a steady level.
 - Print Screen (or F12) is the emulator's menu, and Scroll Lock its debugger, so programs don't see them.
 
 ## Comparing with MAME
@@ -65,3 +89,10 @@ It follows core 3.02.05, the newest source found. The distribution of November 2
 MAME is used to check this emulator, but it can't check everything : it has no contention, doesn't set the sprite limit flag, and lists turning ports off as unfinished. Those are checked only against the FPGA source.
 
 No real Next has been used to check anything.
+
+## Not tried
+
+- Nobody has listened to the sound : what it makes was measured.
+- Real gamepads and mice : the tests pretend to be USB devices, on the board as well.
+- Pentagon programs. Its timing and paging are tested, but there was no program for it.
+- The developer guide's sample programs : they need the assembler sjasmplus, which wasn't installed.

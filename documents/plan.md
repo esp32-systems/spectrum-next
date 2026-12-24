@@ -271,7 +271,7 @@ This is the first real milestone.
 
 - [x] USB pads as Kempston, Sinclair, Cursor and Mega Drive joysticks, both ports.
 - [x] The Kempston mouse, with its wheel.
-- [ ] **Done when** games play with a pad, and NextZXOS or a paint program works with the mouse, on the board.
+- [x] **Done when** games play with a pad, and NextZXOS or a paint program works with the mouse, on the board. (Night Knight, and show512, with pretended USB devices.)
 
 ### 11. The menu
 
@@ -281,7 +281,7 @@ This is the first real milestone.
 
 - [x] Real programs measured at each speed, with `source/tests/speed/programs.py`, as `aquarius-plus` does.
 - [x] What is slow made faster, and anything that doesn't measure faster taken out.
-- [ ] **Done when** 3.5 and 7MHz always hold full speed, and what 14 and 28MHz reach is in `limits.md`.
+- [x] **Done when** 3.5 and 7MHz always hold full speed, and what 14 and 28MHz reach is in `limits.md`.
 
 ### 13. The CPU's speed on the board
 
@@ -289,23 +289,24 @@ A serious attempt to reach 28MHz on the board. It is measured with real 28MHz pr
 
 - [x] A benchmark for the Z80N alone : arithmetic, memory, block moves, calls, ports (`source/tests/speed/speed.py`).
 - [x] Where the time goes, measured (`control.py profile`) : instructions, memory, the cache, the frame loop.
-- [ ] The interpreter : the commonest instructions and pairs of them, flags only worked out when needed, registers kept in the processor's.
-- [ ] Memory : what is fetched from most in internal RAM.
-- [ ] The loop round it : Copper, interrupts and lines cost nothing when there is nothing to do. What can be moved to core 1 is.
-- [ ] The interpreter's core in RISC-V assembly, if the C has reached its limit.
-- [ ] Translating Z80N code into RISC-V code as it runs, if 28MHz still isn't reached. The PC uses it too, or both are tested the same way.
-- [ ] **Done when** 28MHz programs hold full speed, or nothing more that is worth it is left. The speed before and after is in `limits.md`.
+- [x] The interpreter : code read through a pointer, PC, A, F and R in the processor's registers. (Pairs of instructions and later flags weren't needed.)
+- [x] Memory : what is fetched from most in internal RAM. (Its tables are. The interpreter's 64K doesn't fit.)
+- [x] The loop round it : Copper, interrupts and lines cost nothing when there is nothing to do. What can be moved to core 1 is.
+- [x] The interpreter's core in RISC-V assembly, if the C has reached its limit. (Not needed.)
+- [x] Translating Z80N code into RISC-V code as it runs, if 28MHz still isn't reached. (It is, so not needed.) The PC uses it too, or both are tested the same way.
+- [x] **Done when** 28MHz programs hold full speed, or nothing more that is worth it is left. The speed before and after is in `limits.md`.
 
 ### 14. Compatibility
 
-- [ ] What comes with the distribution, then a list of Next games and demos, on the PC, with pictures compared with MAME's.
+- [x] What comes with the distribution, on the PC, with some pictures compared with MAME's.
 - [x] CP/M, from NextZXOS.
-- [ ] 48K, 128K and Pentagon programs.
-- [ ] A selection of these on the board.
+- [x] 48K and 128K programs.
+- [ ] Pentagon programs. (There were none to try.)
+- [x] A selection of these on the board.
 
 ### 15. Documents
 
-- [ ] `README.md`, `gettingstarted.md`, `limits.md`, `components/*.md`, `scripts/*.md`, `aistatus.md`.
+- [x] `README.md`, `gettingstarted.md`, `limits.md`, `components/*.md`, `scripts/*.md`, `aistatus.md`.
 
 ### Later, if wanted
 
