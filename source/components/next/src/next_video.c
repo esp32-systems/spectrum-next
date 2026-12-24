@@ -37,7 +37,7 @@
 #define LEAD            (20)                                                        // The left of the picture is this many
                                                                                     // pixels before a line's time starts.
 static int row = 0,done = 0;                                                        // Queued up to here
-static void _DrawToBeam(void);
+static void _DrawToBeam(bool whole);
 static bool drawing = false;                                                        // This frame is being drawn
 static bool redraw = true,redrawFrame = false;
 
@@ -144,32 +144,42 @@ static void KEEPINRAM(_Do)(const VIDEOJOB *j) {
 //
 // *******************************************************************************************
 
+static uint32_t stateNow = 0;                                                       // The last copy of the registers, ever
+
 #ifdef RUNTIME
 
 static VIDEOJOB only;
 static VIDEOJOB *_NextJob(void) { return &only; }
 static void _Queue(void) { _Do(&only); }
+#define STATES          (1)
+#define _WaitForState(n) { }
 static bool _QueueInitialise(void) { return true; }
 bool NXVideoReady(void) { return true; }
 
 void NXVideoWrite(int what,int where,int value) {
-    _DrawToBeam();
+    _DrawToBeam(what != WRITE_COLOUR);                                              // (Sprites are done a line at a time.)
     NXDrawWrite(((uint32_t)what << 30) | (where << 16) | (value & 0xFFFF));
 }
 
 #else
 
-#define JOBS            (256)                                                       // (A power of 2)
+#define JOBS            (1024)                                                      // (A power of 2.) More than a frame's, so the
+                                                                                    // machine doesn't wait for a slow one.
+#define STATES          (128)                                                       // Copies of the registers : most jobs share.
 #define VIDEO_CORE      (1)
 #define VIDEO_PRIORITY  (3)                                                         // Below the sound's and USB's
 
 #define WRITES          (4096)
 #define WAKE_AT         (12)                                                        // Waking the task costs more than queuing a job.
 
-static VIDEOJOB *jobs = NULL;
+#define JOBS_IN_BLOCK   (256)                                                       // (There isn't one piece of memory for all.)
+#define JOB(n)          (&jobs[((n) % JOBS) / JOBS_IN_BLOCK][(n) % JOBS_IN_BLOCK])
+
+static VIDEOJOB *jobs[JOBS / JOBS_IN_BLOCK];
 static uint32_t *writes = NULL;                                                     // Done in order, before the jobs after them
 static uint32_t written = 0,applied = 0;                                            // Ever
 static uint32_t added = 0,taken = 0;                                                // Ever
+static uint32_t statesDone = 0;                                                     // Those before this one aren't needed.
 static bool sleeping = false;
 static TaskHandle_t task = NULL;
 
@@ -179,9 +189,10 @@ static TaskHandle_t task = NULL;
 static void KEEPINRAM(_Task)(void *arg) {
     while (true) {
         while (taken != GET(added)) {
-            const VIDEOJOB *j = &jobs[taken % JOBS];
+            const VIDEOJOB *j = JOB(taken);
             while (applied != j->writesTo) { NXDrawWrite(writes[applied % WRITES]);SET(applied,applied + 1); }
             _Do(j);
+            SET(statesDone,j->stateNumber);
             SET(taken,taken + 1);
         }
         SET(sleeping,true);                                                         // None : sleep, unless one came just now
@@ -195,15 +206,21 @@ static void KEEPINRAM(_Task)(void *arg) {
  */
 static VIDEOJOB *KEEPINRAM(_NextJob)(void) {
     while (added - GET(taken) >= JOBS) { }
-    return &jobs[added % JOBS];
+    return JOB(added);
 }
 
 static void KEEPINRAM(_Wake)(void) { if (GET(sleeping)) xTaskNotifyGive(task); }
 
+static void KEEPINRAM(_WaitForState)(uint32_t number) {                             // Until its place is free
+    if (number - GET(statesDone) < STATES) return;
+    _Wake();
+    while (number - GET(statesDone) >= STATES) { }
+}
+
 static void KEEPINRAM(_Queue)(void) {
-    VIDEOJOB *j = &jobs[added % JOBS];
+    VIDEOJOB *j = JOB(added);
     const bool now = !j->draw || (j->line == LINES - 1 && j->last);
-    j->writesTo = written;
+    j->writesTo = written;j->stateNumber = stateNow;
     SET(added,added + 1);
     if (now || added - GET(taken) >= WAKE_AT) _Wake();
 }
@@ -212,7 +229,7 @@ static void KEEPINRAM(_Queue)(void) {
  * @brief      Queue a change to the colours or sprites.
  */
 void KEEPINRAM(NXVideoWrite)(int what,int where,int value) {
-    _DrawToBeam();
+    _DrawToBeam(what != WRITE_COLOUR);                                              // (Sprites are done a line at a time.)
     if (written - GET(applied) >= WRITES) {                                         // Full : have some done
         _NextJob()->draw = false;_Queue();
         while (written - GET(applied) >= WRITES) { }
@@ -232,9 +249,12 @@ static void _WaitForAll(void) {
 }
 
 static bool _QueueInitialise(void) {
-    jobs = heap_caps_calloc(JOBS,sizeof(VIDEOJOB),MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    for (int i = 0;i < JOBS / JOBS_IN_BLOCK;i++) {
+        jobs[i] = heap_caps_calloc(JOBS_IN_BLOCK,sizeof(VIDEOJOB),MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+        if (jobs[i] == NULL) return false;
+    }
     writes = heap_caps_malloc(WRITES * sizeof(uint32_t),MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-    if (jobs == NULL || writes == NULL) return false;
+    if (writes == NULL) return false;
     xTaskCreatePinnedToCore(_Task,"video",4096,NULL,VIDEO_PRIORITY,&task,VIDEO_CORE);
     DSPSetWait(_WaitForAll);
     return true;
@@ -244,16 +264,10 @@ static bool _QueueInitialise(void) {
 
 //
 //      The registers are only copied when something may have changed one. A job has to keep its copy
-//      until it is done, so there are more of them than jobs.
+//      until it is done.
 //
-#ifdef RUNTIME
-#define STATES          (2)
-#else
-#define STATES          (JOBS + 4)
-#endif
 
 static VIDEOSTATE *states = NULL;
-static int stateNow = 0;
 static bool stateChanged = true;
 static int nextTime = 0;                                                            // There's nothing more to draw before this.
 
@@ -279,8 +293,9 @@ void KEEPINRAM(NXSetColour)(int palette,int index,int value) {
 }
 
 static void KEEPINRAM(_CopyState)(void) {
-    if (++stateNow == STATES) stateNow = 0;
-    VIDEOSTATE *s = &states[stateNow];
+    stateNow++;
+    _WaitForState(stateNow);
+    VIDEOSTATE *s = &states[stateNow % STATES];
     stateChanged = false;
     memcpy(s->nr,nx.nr + FIRST_REG,sizeof(s->nr));
     memcpy(s->clip,nx.clip,sizeof(s->clip));
@@ -297,7 +312,7 @@ static void KEEPINRAM(_QueuePart)(int line,int from,int to,bool last) {
     VIDEOJOB *j = _NextJob();
     const int screenY = line - BORDER;
     if (stateChanged) _CopyState();
-    j->state = &states[stateNow];
+    j->state = &states[stateNow % STATES];
     j->draw = true;j->line = line;j->from = from;j->to = to;j->last = last;j->redraw = redrawFrame;
     if (screenY >= 0 && screenY < 192 && to > from) {
         const uint8_t *memory = (nx.port7FFD & 8) ? nx.bank7 : nx.bank5;
@@ -313,16 +328,20 @@ static void KEEPINRAM(_QueuePart)(int line,int from,int to,bool last) {
 
 /**
  * @brief      Draw up to where the beam is.
+ *
+ * @param[in]  whole  Whole lines only
  */
-static void KEEPINRAM(_DrawToBeam)(void) {
+static void KEEPINRAM(_DrawToBeam)(bool whole) {
     if (!drawing || row >= LINES) return;
     const int time = NXTime();
     if (time < nextTime) return;
     const int width = nx.frame->lineTicks / NX_TICKS_PER_PIXEL;
     const int now = time / NX_TICKS_PER_PIXEL + LEAD;
     const int nowRow = now / width,nowX = now % width;
+    if (whole && row >= nowRow) return;
     while (row < LINES && row <= nowRow) {
         const bool last = row < nowRow;
+        if (whole && !last) break;
         const int to = (last || nowX > WIDTH) ? WIDTH : nowX;
         if (last || to > done) _QueuePart(row,done,to,last);
         if (!last) { if (to > done) done = to;break; }
@@ -335,7 +354,7 @@ static void KEEPINRAM(_DrawToBeam)(void) {
  * @brief      One of the registers is about to change.
  */
 void KEEPINRAM(NXVideoSync)(void) {
-    _DrawToBeam();
+    _DrawToBeam(false);
     stateChanged = true;
 }
 
@@ -347,7 +366,7 @@ void NXStartFrame(bool draw) {
     if (drawing) redraw = false;
 }
 
-void KEEPINRAM(NXEndLine)(int line) { if (row <= line) _DrawToBeam(); }
+void KEEPINRAM(NXEndLine)(int line) { if (row <= line) _DrawToBeam(false); }
 
 void NXEndFrame(void) { drawing = false; }
 

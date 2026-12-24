@@ -24,6 +24,8 @@
 
 #define QUEUE_SIZE      (8192)                                                      // Pairs of samples, a power of 2
 #define COUNT_TICKS     (128)                                                       // Of 28MHz, in each of the chips' counts
+#define HIGHEST         (5)                                                         // A tone of up to this can't be heard (over 21kHz) :
+                                                                                    // it is its average.
 #define MOST_COUNTS     (1024)                                                      // Looked ahead
 #define SCALE           (5)                                                         // The mixer's 0-5998 to 16 bits
 #define SPEAKER         (512)
@@ -38,7 +40,9 @@ typedef struct _PSG {
     uint32_t shift;                                                                 // The noise, 17 bits
     int volume;                                                                     // The envelope's, 0-31
     bool up,held;
-    int left,right;                                                                 // What it sounds like now
+    int left,right;                                                                 // What it sounds like now,
+    int same;                                                                       // for this many counts,
+    int waiting;                                                                    // of which these have gone, but aren't done
 } PSG;
 
 static PSG psg[3];
@@ -139,11 +143,13 @@ static int KEEPINRAM(_Listen)(PSG *p,int n) {
         const int v = p->r[8 + c],off = p->r[7] >> c;
         const bool on = (p->high[c] || (off & 1)) && ((p->shift & 1) || (off & 8));
         const int volume = (v & 16) ? p->volume : (v & 15) ? (v & 15) * 2 + 1 : 0;
-        out[c] = !on ? 0 : ay ? volumesAY[volume >> 1] : volumesYM[volume];
+        const int level = ay ? volumesAY[volume >> 1] : volumesYM[volume];
+        const bool tone = (off & 1) == 0,tooHigh = tone && (off & 8) && TONE(p,c) <= HIGHEST;
+        out[c] = tooHigh ? level >> 1 : on ? level : 0;
         if ((v & 31) == 0) continue;                                                // Silent, whatever it does
         if (v & 16) envelope = true;
         if ((off & 8) == 0) noise = true;
-        if ((off & 1) == 0) { const int left = TONE(p,c) - p->tone[c];if (left < same) same = left; }
+        if (tone && !tooHigh) { const int left = TONE(p,c) - p->tone[c];if (left < same) same = left; }
     }
     if (noise) {
         const int left = (NOISE(p) - p->noise) * 2 - (p->noiseHalf ? 1 : 0);
@@ -160,11 +166,22 @@ static int KEEPINRAM(_Listen)(PSG *p,int n) {
     return same < 1 ? 1 : same;
 }
 
+static inline bool _IsUsed(int n) { return (nx.nr[0x08] & 2) != 0 || n == selectedChip; }
+
 /**
- * @brief      Work out what everything sounds like now, and for how long.
+ * @brief      Bring a chip up to now, and see how long it will be the same for.
  */
-static void KEEPINRAM(_ListenToAll)(void) {
-    const bool three = (nx.nr[0x08] & 2) != 0;
+static void KEEPINRAM(_CatchUp)(int n) {
+    PSG *p = &psg[n];
+    if (p->waiting > 0) _Advance(p,p->waiting);
+    p->waiting = 0;
+    p->same = _IsUsed(n) ? _Listen(p,n) : MOST_COUNTS;
+}
+
+/**
+ * @brief      Add up what everything sounds like now, and for how long.
+ */
+static void KEEPINRAM(_AddUp)(void) {
     int common = 0,left = (dac[0] + dac[1]) * 4,right = (dac[2] + dac[3]) * 4;
     if ((nx.nr[0x06] & 0x40) == 0 || (nx.nr[0x08] & 0x10) == 0) {                   // (Or it's only in the Next's own speaker.)
         if (nx.portFE & 0x10) common += SPEAKER;
@@ -172,12 +189,19 @@ static void KEEPINRAM(_ListenToAll)(void) {
     }
     quiet = MOST_COUNTS;
     for (int n = 0;n < 3;n++) {
-        if (!three && n != selectedChip) continue;
-        const int same = _Listen(&psg[n],n);
-        if (same < quiet) quiet = same;
-        left += psg[n].left;right += psg[n].right;
+        const PSG *p = &psg[n];
+        if (p->same - p->waiting < quiet) quiet = p->same - p->waiting;
+        if (_IsUsed(n)) { left += p->left;right += p->right; }
     }
     levels[0] = left + common;levels[1] = right + common;
+}
+
+/**
+ * @brief      The same, after anything has changed.
+ */
+static void KEEPINRAM(_ListenToAll)(void) {
+    for (int n = 0;n < 3;n++) _CatchUp(n);
+    _AddUp();
     levelsKnown = true;
 }
 
@@ -237,8 +261,12 @@ static void KEEPINRAM(_HearUntil)(int time) {
         if (until > heardTo) { _Hold(until - heardTo);heardTo = until; }
         const int counts = (heardTo - countedTo) / COUNT_TICKS;
         if (counts < quiet) continue;                                               // (That is the end.)
-        for (int n = 0;n < 3;n++) _Advance(&psg[n],counts);
-        countedTo += counts * COUNT_TICKS;levelsKnown = false;
+        for (int n = 0;n < 3;n++) {
+            psg[n].waiting += counts;
+            if (psg[n].waiting >= psg[n].same) _CatchUp(n);                         // (Mostly it is only one of them.)
+        }
+        countedTo += counts * COUNT_TICKS;
+        _AddUp();
     }
 }
 
@@ -249,9 +277,10 @@ static void KEEPINRAM(_Changing)(void) {
     _HearUntil(NXTime());
     const int counts = (heardTo - countedTo) / COUNT_TICKS;
     if (counts > 0) {
-        for (int n = 0;n < 3;n++) _Advance(&psg[n],counts);
+        for (int n = 0;n < 3;n++) psg[n].waiting += counts;
         countedTo += counts * COUNT_TICKS;
     }
+    for (int n = 0;n < 3;n++) if (psg[n].waiting > 0) { _Advance(&psg[n],psg[n].waiting);psg[n].waiting = 0; }
     levelsKnown = false;
 }
 

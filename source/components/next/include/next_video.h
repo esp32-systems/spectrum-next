@@ -36,6 +36,7 @@ typedef struct _VIDEOSTATE {                                                    
 
 typedef struct _VIDEOJOB {
     const VIDEOSTATE *state;                                                        // Most lines have the same as the last.
+    uint32_t stateNumber;                                                           // Which that is, ever
     uint32_t writesTo;                                                              // Do this many of the writes first (ever)
     bool draw,last;                                                                 // Draw it ; it finishes the line
     bool redraw;                                                                    // Show the line even if it's the same

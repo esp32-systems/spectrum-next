@@ -123,6 +123,38 @@ static void KEEPINRAM(_ULABytes)(const VIDEOJOB *j,uint32_t *out,int shift,int c
 }
 
 /**
+ * @brief      Paint LoRes : 128 x 96 in 256 colours, or 16 (Radastan).
+ *
+ * @param[in]  j      The registers
+ * @param      line   Where
+ * @param[in]  shift  1 for half pixels
+ * @param[in]  first  From this pixel, which is seen
+ * @param[in]  end    to before this one
+ */
+static void KEEPINRAM(_PaintLoRes)(const VIDEOJOB *j,uint16_t *line,int shift,int first,int end) {
+    const int control = REG(0x6A),offset = control & 15;
+    const bool radastan = (control & 0x20) != 0,ulaPlus = (REG(0x68) & 8) && !(REG(0x43) & 1);
+    int y = j->line - PICTURE_BORDER + REG(0x33);
+    if (y >= 192) y = (y + 64) & 255;
+    const uint16_t *palette = _Seen((REG(0x43) & 2) ? 4 : 0,REG(0x14));
+    int row = radastan ? ((((j->state->mode & 1) ^ ((control >> 4) & 1)) << 13) | ((y >> 1) << 6)) : (y >> 1) << 7;
+    if (!radastan && y >= 96) row += 0x800;                                         // The second half is at $2000.
+    const uint8_t *memory = nx.bank5 + (row & 0x3FFF);
+    const int high = ulaPlus ? 0xC0 | ((offset & 3) << 4) : offset << 4;
+    int at = (first - PICTURE_BORDER + REG(0x32)) & 255;
+    uint16_t *p = line + (first << shift);
+    for (int x = first;x < end;) {
+        const int entry = radastan ? high | ((at & 2) ? memory[at >> 2] & 15 : memory[at >> 2] >> 4)
+                                   : (memory[at >> 1] + (offset << 4)) & 0xFF;
+        const uint16_t c = palette[entry];
+        int n = 2 - (at & 1);                                                       // Each is two pixels.
+        if (n > end - x) n = end - x;
+        x += n;at = (at + n) & 255;n <<= shift;
+        if (c & CLEAR) p += n; else for (;n > 0;n--) *p++ = c & COLOUR;
+    }
+}
+
+/**
  * @brief      Paint the ULA.
  *
  * @param[in]  j         The registers
@@ -163,7 +195,7 @@ static void KEEPINRAM(_PaintULA)(const VIDEOJOB *j,uint16_t *line,int shift,bool
     const int scroll = (REG(0x26) << shift) + ((shift && (REG(0x68) & 4)) ? 1 : 0),fine = scroll & ((8 << shift) - 1);
     const bool clipped = clip[0] != 0 || clip[1] != 255 || screenY < clip[2] || screenY > clip[3];
     const int column = (scroll >> (3 + shift)) & 31;
-    if (back && fine == 0 && !clipped && end - first == 256) {
+    if (back && fine == 0 && !clipped && end - first == 256 && !(REG(0x15) & 0x80)) {
         _ULABytes(j,(uint32_t *)(line + (PICTURE_BORDER << shift)),shift,column,32,fallback);
         return;
     }
@@ -172,6 +204,7 @@ static void KEEPINRAM(_PaintULA)(const VIDEOJOB *j,uint16_t *line,int shift,bool
     if (first < PICTURE_BORDER + clip[0]) first = PICTURE_BORDER + clip[0];
     if (end > PICTURE_BORDER + clip[1] + 1) end = PICTURE_BORDER + clip[1] + 1;
     if (first >= end) return;
+    if (REG(0x15) & 0x80) { _PaintLoRes(j,line,shift,first,end);return; }
     _ULABytes(j,work,shift,column,fine ? 33 : 32,CLEAR);
     _Over(line + (first << shift),(uint16_t *)work + ((first - PICTURE_BORDER) << shift) + fine,(end - first) << shift);
 }
@@ -438,7 +471,7 @@ bool KEEPINRAM(NXPaintPart)(const VIDEOJOB *j,uint16_t *line,int shift,const uin
     if (j->line == 0) columnsFrom = NULL;
     const bool ulaOn = !(REG(0x68) & 0x80),tilesOn = (REG(0x6B) & 0x80) != 0;
     const bool layer2On = j->state->layer2;
-    if (order >= 6 || ((REG(0x15) & 0x80) && ulaOn) || ((REG(0x68) & 1) && ulaOn && tilesOn)) return false;
+    if (order >= 6 || ((REG(0x68) & 1) && ulaOn && tilesOn)) return false;
     if (layer2On && SRAM_PAGES + REG(0x12) * 0x4000 + 0x14000 > SRAM_SIZE) return false;
     if (first < j->from) first = j->from;
     if (last >= j->to) last = j->to - 1;
