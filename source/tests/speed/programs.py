@@ -14,7 +14,7 @@
 #       For each it resets the Next, waits for NextZXOS, and types .nexload in BASIC. After some seconds it
 #       presses fire (a pretended USB pad) and space, then measures for 4 seconds. -s saves a picture of
 #       each, at a third of its size. The card needs NextZXOS set up, with its
-#       welcome turned off, and the names no spaces.
+#       welcome turned off (not spaces in the program's own name).
 #
 
 import argparse,os,sys,time
@@ -58,7 +58,8 @@ def main():
     for program in args.programs:
         link.Command("RESET","1");wait(link,15)
         control.PressKeys(link,"n",0.08);wait(link,3)
-        typed(link,".nexload %s\n" % program.lower());wait(link,args.wait)
+        typed(link,"cd \"%s\"\n" % os.path.dirname(program).lower());wait(link,1);control.PressKeys(link,"enter",0.1);wait(link,1)
+        typed(link,".nexload %s\n" % os.path.basename(program).lower());wait(link,args.wait)
         for i in range(4): pad(link,128,128,0x04);time.sleep(0.3);pad(link,128,128,0);time.sleep(0.7)
         control.PressKeys(link,"space",0.1);wait(link,2)
         a = control.Stats(link);control.Tasks(link);wait(link,4);b = control.Stats(link);tasks = control.Tasks(link)

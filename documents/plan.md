@@ -299,7 +299,7 @@ A serious attempt to reach 28MHz on the board. It is measured with real 28MHz pr
 ### 14. Compatibility
 
 - [ ] What comes with the distribution, then a list of Next games and demos, on the PC, with pictures compared with MAME's.
-- [ ] CP/M, from NextZXOS.
+- [x] CP/M, from NextZXOS.
 - [ ] 48K, 128K and Pentagon programs.
 - [ ] A selection of these on the board.
 
