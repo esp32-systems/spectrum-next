@@ -61,6 +61,8 @@ static bool wide = false;                                                       
 bool NXGetWide(void) { return wide; }
 void NXSetWide(bool on) { wide = on;NXRedrawAll(); }
 
+#define MIDDLE(a,b)     ((a) == (b) ? (a) : (((a) & 0xFEFEFE) >> 1) + (((b) & 0xFEFEFE) >> 1))
+
 /**
  * @brief      Put the line on the display's row : 960 of its pixels, 3 bytes each.
  *
@@ -70,16 +72,15 @@ static void KEEPINRAM(_Convert)(uint8_t *p) {
     uint32_t *w = (uint32_t *)p;
     if (halves) {                                                                   // Two halves are three : the middle is both
         for (int i = 0;i < WIDTH * 2;i += 8,w += 9) {
-            uint32_t out[12];                                                       // 4 pixels, 12 of the display's
-            for (int n = 0;n < 4;n++) {
-                const uint32_t a = rgb[pixels[i + n * 2]],b = rgb[pixels[i + n * 2 + 1]];
-                out[n * 3] = a;out[n * 3 + 2] = b;
-                out[n * 3 + 1] = (a == b) ? a : ((a & 0xFEFEFE) >> 1) + ((b & 0xFEFEFE) >> 1);
-            }
-            for (int n = 0;n < 3;n++) {
-                const uint32_t *o = out + n * 4;
-                w[n * 3] = o[0] | (o[1] << 24);w[n * 3 + 1] = (o[1] >> 8) | (o[2] << 16);w[n * 3 + 2] = (o[2] >> 16) | (o[3] << 8);
-            }
+            uint32_t a = rgb[pixels[i]],b = rgb[pixels[i + 1]],m = MIDDLE(a,b);     // 4 pixels, 12 of the display's
+            uint32_t c = rgb[pixels[i + 2]],d = rgb[pixels[i + 3]];
+            w[0] = a | (m << 24);w[1] = (m >> 8) | (b << 16);w[2] = (b >> 16) | (c << 8);
+            m = MIDDLE(c,d);a = rgb[pixels[i + 4]];b = rgb[pixels[i + 5]];
+            w[3] = m | (d << 24);w[4] = (d >> 8) | (a << 16);
+            m = MIDDLE(a,b);c = rgb[pixels[i + 6]];d = rgb[pixels[i + 7]];
+            w[5] = (a >> 16) | (m << 8);w[6] = b | (c << 24);
+            m = MIDDLE(c,d);
+            w[7] = (c >> 8) | (m << 16);w[8] = (m >> 16) | (d << 8);
         }
         return;
     }
@@ -112,10 +113,10 @@ static void KEEPINRAM(_ShowLine)(int line,bool always) {
     uint8_t *buffer = DSPRowBuffer();
     const int edge = wide ? 0 : (DSP_WIDTH - WIDTH * 3) / 2 * DSP_BYTES_PER_PIXEL;  // (DSPRowOutput makes the edges black.)
     if (wide) {                                                                     // Each half is two
-        uint8_t *p = buffer;
-        for (int i = 0;i < WIDTH * 2;i++,p += 6) {
-            const uint32_t c = rgb[pixels[halves ? i : i >> 1]];
-            p[0] = p[3] = c;p[1] = p[4] = c >> 8;p[2] = p[5] = c >> 16;
+        uint32_t *w = (uint32_t *)buffer;                                           // (Words : it isn't cached.)
+        for (int i = 0;i < WIDTH * 2;i += 2,w += 3) {
+            const uint32_t a = rgb[pixels[halves ? i : i >> 1]],b = rgb[pixels[halves ? i + 1 : i >> 1]];
+            w[0] = a | (a << 24);w[1] = (a >> 8) | (b << 16);w[2] = (b >> 16) | (b << 8);
         }
     } else _Convert(buffer + edge);
     DSPRowOutput(buffer,edge,DSP_STRIDE - edge * 2,line * 3,3);

@@ -33,7 +33,7 @@ def main(args):
     scene.ulaPlus = scene.shadow = False;scene.ff = 0
     scene.clips = [ [ 0,255,0,255 ],[ 0,255,0,255 ],[ 0,255,0,191 ],[ 0,159,0,255 ] ]
     for i,s in enumerate(scene.sprites): s[:] = [ (i * 20) & 255,(i // 13) * 24,0,0x80 | (i & 63),0 ]
-    link.Command("PAUSE")
+    link.Command("RESET","1");link.Command("PAUSE")                                 # (Not in the middle of its firmware)
     link.Command("NEXTREG","3","B3");link.Command("NEXTREG","7","3");link.Command("NEXTREG","22","4")
     #   loop : inc a ; nextreg $16,$17,$30,$31,$26 ; wait for line 0
     code = "F3 3C ED9216 ED9230 ED9226 ED9217 ED9231 57 013B24 3E1F ED79 04 ED78 FEC8 20FA ED78 FEC8 28FA 7A 18DF"

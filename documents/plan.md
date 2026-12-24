@@ -225,7 +225,7 @@ Each phase ends with it working on the PC **and** built for the board, and from 
 - [x] The keyboard, with the Next's extra keys.
 - [x] The beeper, with timed writes.
 - [x] Contention and the floating bus. (The Z80 counts whole instructions, so this is by instruction, not exact.)
-- [ ] **Done when** a 48K ROM starts, BASIC works, and a few 48K and 128K games play. (The 48K and 128K ROMs start and BASIC works. The games on the card need NextZXOS to load them, so they wait for phase 8.)
+- [x] **Done when** a 48K ROM starts, BASIC works, and a few 48K and 128K games play. (Dark Star and Sanxion play, and Trashman and Castlevania get to their menus.)
 
 ### 5. The first measurement on the board
 
@@ -279,16 +279,16 @@ This is the first real milestone.
 
 ### 12. Speed on the board
 
-- [ ] Real programs measured at each speed, with `source/tests/speed/speed.py`, as `aquarius-plus` does.
-- [ ] What is slow made faster, and anything that doesn't measure faster taken out.
+- [x] Real programs measured at each speed, with `source/tests/speed/programs.py`, as `aquarius-plus` does.
+- [x] What is slow made faster, and anything that doesn't measure faster taken out.
 - [ ] **Done when** 3.5 and 7MHz always hold full speed, and what 14 and 28MHz reach is in `limits.md`.
 
 ### 13. The CPU's speed on the board
 
 A serious attempt to reach 28MHz on the board. It is measured with real 28MHz programs, and with the Z80 alone. The CPU's tests must pass after each change, and a change that doesn't measure faster is taken out.
 
-- [ ] A benchmark for the Z80N alone : arithmetic, memory, block moves, calls, ports.
-- [ ] Where the time goes, measured : instructions, memory, the cache, the frame loop.
+- [x] A benchmark for the Z80N alone : arithmetic, memory, block moves, calls, ports (`source/tests/speed/speed.py`).
+- [x] Where the time goes, measured (`control.py profile`) : instructions, memory, the cache, the frame loop.
 - [ ] The interpreter : the commonest instructions and pairs of them, flags only worked out when needed, registers kept in the processor's.
 - [ ] Memory : what is fetched from most in internal RAM.
 - [ ] The loop round it : Copper, interrupts and lines cost nothing when there is nothing to do. What can be moved to core 1 is.

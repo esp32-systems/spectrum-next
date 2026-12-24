@@ -59,13 +59,13 @@ def main():
         link.Command("RESET","1");wait(link,15)
         control.PressKeys(link,"n",0.08);wait(link,3)
         typed(link,".nexload %s\n" % program.lower());wait(link,args.wait)
-        for i in range(2): pad(link,128,128,0x04);time.sleep(0.3);pad(link,128,128,0);time.sleep(0.7)
+        for i in range(4): pad(link,128,128,0x04);time.sleep(0.3);pad(link,128,128,0);time.sleep(0.7)
         control.PressKeys(link,"space",0.1);wait(link,2)
         a = control.Stats(link);control.Tasks(link);wait(link,4);b = control.Stats(link);tasks = control.Tasks(link)
-        us,rate = b[0] - a[0],60 if int(link.Command("NEXTREG","5").split()[-1],16) & 4 else 50
+        us = b[0] - a[0]
         speed = int(link.Command("NEXTREG","7").split()[-1],16) & 3
-        print("%-22s %4.1fMHz : %3.0f%% of real speed, %2.0f of %d frames drawn, core 0 %3.0f%%, drawing %3.0f%% of core 1" %
-              (os.path.basename(program),3.5 * (1 << speed),(b[3] - a[3]) * 1e8 / us / rate,(b[4] - a[4]) * 1e6 / us,rate,
+        print("%-22s %4.1fMHz : %3.0f%% of real speed, %2.0f frames drawn, core 0 %3.0f%%, drawing %3.0f%% of core 1" %
+              (os.path.basename(program),3.5 * (1 << speed),(b[1] - a[1]) * 100 / us / (3.5 * (1 << speed)),(b[4] - a[4]) * 1e6 / us,
                (b[2] - a[2]) * 100 / us,tasks.get("video",(1,0))[1] * 100 / us),flush = True)
         if args.save: small(link,os.path.join(args.save,os.path.basename(program).split(".")[0].replace(" ","") + ".ppm"))
     link.Close()

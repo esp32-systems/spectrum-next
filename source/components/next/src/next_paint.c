@@ -308,6 +308,33 @@ static void KEEPINRAM(_PaintTiles)(const TILELINE *t,uint16_t *line,bool behind)
 //
 // *******************************************************************************************
 
+//
+//      At 320 or 640 across, the next byte of a line is 256 further on, so each comes from another line
+//      of the cache. Four of the display's lines are read at once, as that takes no longer than one.
+//
+#define COLUMNS     (320)
+
+static const uint8_t *columnsFrom = NULL;                                           // What is there, forgotten each frame
+
+static const uint8_t *KEEPINRAM(_Columns)(const uint8_t *memory,int y) {
+    static uint8_t rows[4][COLUMNS] __attribute__((aligned(4)));
+    memory += y & ~3;
+    if (columnsFrom != memory) {
+        columnsFrom = memory;
+        for (int x = 0;x < COLUMNS;x += 4) {
+            const uint32_t a = *(const uint32_t *)(memory + x * 256),b = *(const uint32_t *)(memory + x * 256 + 256);
+            const uint32_t c = *(const uint32_t *)(memory + x * 256 + 512),d = *(const uint32_t *)(memory + x * 256 + 768);
+            const uint32_t ab = (a & 0x00FF00FF) | ((b & 0x00FF00FF) << 8),AB = ((a >> 8) & 0x00FF00FF) | (b & 0xFF00FF00);
+            const uint32_t cd = (c & 0x00FF00FF) | ((d & 0x00FF00FF) << 8),CD = ((c >> 8) & 0x00FF00FF) | (d & 0xFF00FF00);
+            *(uint32_t *)(rows[0] + x) = (ab & 0xFFFF) | (cd << 16);
+            *(uint32_t *)(rows[1] + x) = (AB & 0xFFFF) | (CD << 16);
+            *(uint32_t *)(rows[2] + x) = (ab >> 16) | (cd & 0xFFFF0000);
+            *(uint32_t *)(rows[3] + x) = (AB >> 16) | (CD & 0xFFFF0000);
+        }
+    }
+    return rows[y & 3];
+}
+
 /**
  * @brief      Paint Layer 2.
  *
@@ -345,21 +372,21 @@ static void KEEPINRAM(_PaintLayer2)(const VIDEOJOB *j,uint16_t *line,int shift) 
     int first = clip[0] * 2,last = clip[1] * 2 + 1;
     if (first < j->from) first = j->from;
     if (last >= j->to) last = j->to - 1;
-    memory += (j->line + REG(0x17)) & 255;
+    memory = _Columns(memory,(j->line + REG(0x17)) & 255);
     while (first <= last) {
         int column = first + scrollX;
         if (column >= 320) column = (column + 192) & 511;
         int n = last - first + 1;                                                   // Up to where it goes round. (From some scrolls
         const int run = (column < 320) ? 320 - column : 1;                          // that is odd, and done one at a time.)
         if (n > run) n = run;
-        const uint8_t *from = memory + column * 256;
+        const uint8_t *from = memory + column;
         uint16_t *p = line + (first << shift);
         first += n;
         if (resolution == 1) {
             if (shift) {
-                for (;n > 0;n--,p += 2,from += 256) { const uint16_t c = palette[(*from + offset) & 255];if (!(c & CLEAR)) p[0] = p[1] = c; }
-            } else for (;n > 0;n--,p++,from += 256) { const uint16_t c = palette[(*from + offset) & 255];if (!(c & CLEAR)) *p = c; }
-        } else for (;n > 0;n--,p += 2,from += 256) {
+                for (;n > 0;n--,p += 2,from++) { const uint16_t c = palette[(*from + offset) & 255];if (!(c & CLEAR)) p[0] = p[1] = c; }
+            } else for (;n > 0;n--,p++,from++) { const uint16_t c = palette[(*from + offset) & 255];if (!(c & CLEAR)) *p = c; }
+        } else for (;n > 0;n--,p += 2,from++) {
             const int two = *from;
             const uint16_t a = palette[(two >> 4) + offset],b = palette[(two & 15) + offset];
             if (!(a & CLEAR)) p[0] = a;
@@ -384,6 +411,13 @@ static void KEEPINRAM(_PaintSprites)(const VIDEOJOB *j,uint16_t *line,int shift,
     }
 }
 
+enum { U,L,S,NONE };                                                                     // The layers. (U has the tilemap too.)
+
+static inline bool _LaterLayers(const uint8_t *layers,bool ula,bool sprites) {      // Is there one that is on ?
+    for (const uint8_t *l = layers;*l != NONE;l++) if ((*l == U && ula) || (*l == S && sprites)) return true;
+    return false;
+}
+
 /**
  * @brief      Paint part of a line.
  *
@@ -397,9 +431,11 @@ static void KEEPINRAM(_PaintSprites)(const VIDEOJOB *j,uint16_t *line,int shift,
  * @return     false if it can't : nothing has been drawn.
  */
 bool KEEPINRAM(NXPaintPart)(const VIDEOJOB *j,uint16_t *line,int shift,const uint16_t *sprites,int first,int last) {
-    enum { U,L,S };
-    static const uint8_t orders[6][3] = { { U,L,S },{ U,S,L },{ L,U,S },{ S,U,L },{ L,S,U },{ S,L,U } };    // The back first
+    static const uint8_t orders[6][4] = {                                              // The back first
+        { U,L,S,NONE },{ U,S,L,NONE },{ L,U,S,NONE },{ S,U,L,NONE },{ L,S,U,NONE },{ S,L,U,NONE }
+    };
     const int order = (REG(0x15) >> 2) & 7;
+    if (j->line == 0) columnsFrom = NULL;
     const bool ulaOn = !(REG(0x68) & 0x80),tilesOn = (REG(0x6B) & 0x80) != 0;
     const bool layer2On = j->state->layer2;
     if (order >= 6 || ((REG(0x15) & 0x80) && ulaOn) || ((REG(0x68) & 1) && ulaOn && tilesOn)) return false;
@@ -426,7 +462,10 @@ bool KEEPINRAM(NXPaintPart)(const VIDEOJOB *j,uint16_t *line,int shift,const uin
         } else if (layers[i] == S) {
             if (sprites != NULL) _PaintSprites(j,line,shift,sprites,first,last);
         } else if (layer2On && onTop[(REG(0x43) & 4) ? 5 : 1] == 0) _PaintLayer2(j,line,shift);
-        else if (layer2On) {                                                        // Some may be in front of everything
+        else if (layer2On && !_LaterLayers(layers + i + 1,ulaOn || tilesOn,sprites != NULL)) {
+            _PaintLayer2(j,line,shift);                                             // Nothing can cover it
+            for (int x = from;x < from + count;x++) line[x] &= COLOUR;
+        } else if (layer2On) {                                                      // Some may be in front of everything
             static uint32_t layer2[PICTURE_WIDTH];
             top = (uint16_t *)layer2;
             _Fill(top + from,count,CLEAR);
