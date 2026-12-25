@@ -1,20 +1,34 @@
 # ROMs
 
-## Built in
+The emulator needs one, the FPGA's boot ROM. It isn't in the repository, or built in. The Next's own system is a second thing : it is on the Next's card image.
+
+## Where they go
+
+**`/roms/next/` on the SD card**, each as a file of its own, with the name it has below. Download them, make the two directories, and put them there. There is nothing to build or join.
+
+- If any is missing, or is the wrong size, the display lists it. It starts by itself when they are all there.
+- Or fetch them on the PC (below), and send them to a board that is running, even one that is waiting for them : `python3 source/scripts/control.py roms`.
+- **On the PC** the "SD card" is the `-storage` directory, so it is `roms/next/` in that. If they aren't there, `build/roms/next/`, beside the program, is looked in. That is where `getroms.py` puts them.
+
+## The boot ROM
 
 | File | Bytes | What it is | SHA-256 |
 | --- | --- | --- | --- |
 | `bootrom.bin` | 8192 | The FPGA's boot ROM, which loads the firmware from the card | `33f04fd104eb428eff1afe18854e3fc232019a20948ce8efed01f04f1196d815` |
 
-It is in the repository, as `source/components/next/src/bootrom.h`, so there is nothing to get. It is from the Next's FPGA project, branch `30205`, and was compared with it on 25th December 2026 :
+From the Next's FPGA project, branch `30205`. Download this, and put it in the directory above :
+
+https://gitlab.com/SpectrumNext/ZX_Spectrum_Next_FPGA/-/raw/30205/cores/zxnext/src/rom/bootrom.bin
+
+Or this does it, to `build/roms/next`, and checks it :
 
 ```
-curl -L -o bootrom.bin https://gitlab.com/SpectrumNext/ZX_Spectrum_Next_FPGA/-/raw/30205/cores/zxnext/src/rom/bootrom.bin
+python3 source/scripts/getroms.py
 ```
 
-The one on the `master` branch is different.
+It was compared on 25th December 2026. The one on the `master` branch is different.
 
-## On the SD card
+## On the Next's card image
 
 The firmware loads the rest from the card image. They aren't in the repository. They come with the Next's system, from https://www.specnext.com/latestdistro/, or https://gitlab.com/thesmog358/tbblue. `usage.md` says how to make the image.
 

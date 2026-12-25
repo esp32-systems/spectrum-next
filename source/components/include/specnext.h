@@ -18,6 +18,7 @@
 #include "hid_module.h"                                                             // Mouse and gamepad
 #include "sound_module.h"                                                           // Sound output
 #include "storage_module.h"                                                         // Files : SD card or USB key
+#include "roms_module.h"                                                            // The ROMs, on the storage
 #include "network_module.h"
 #include "next_module.h"                                                            // The Next itself
 #include "control_module.h"                                                         // Control from the PC

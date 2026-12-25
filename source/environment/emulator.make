@@ -44,6 +44,6 @@ emulator: $(RUNDEPS)
 
 run: $(RUNDEPS) emulator
 	mkdir -p $(ROOTDIR)runtime/storage
-	cd $(ROOTDIR)runtime/storage ; $(EMULATOR_BUILD)/runtime $(RUNARGS) $(ARGS)
+	cd $(ROOTDIR)runtime/storage ; $(abspath $(ROOTDIR)../build)/$(APPNAME)$(EXESUFFIX) $(RUNARGS) $(ARGS)
 
 .PHONY: emulator run

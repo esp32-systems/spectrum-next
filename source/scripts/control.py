@@ -420,6 +420,7 @@ def Main():
   rm <file> ...                 delete files, or empty directories
   mv <old> <new>                rename a file
   mkdir <dir>                   make a directory
+  roms [local dir]              put the ROMs in /roms/next (from build/roms/next)
 
   reset [hard]                  reset, as the reset key, or as turning it off and on
   pause / resume                stop and start it
@@ -504,6 +505,16 @@ def Run(link,words,args):
     elif command == "mv":
         Need(words,2,2,"mv <old> <new>")
         storage.Rename(words[0],words[1])
+    elif command == "roms":
+        Need(words,0,1,"roms [local dir]")
+        source = words[0] if words else os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/roms/next")
+        if not os.path.isdir(source) or not os.listdir(source): raise ControlError("There are none in {0} : see documents/roms.md".format(source))
+        for name in ("/roms","/roms/next"):
+            if (name.split("/")[-1],True) not in [ (n,d) for n,d,_ in storage.List(name.rsplit("/",1)[0] or "/") ]: storage.MakeDirectory(name)
+        for name in sorted(os.listdir(source)):
+            data = open(os.path.join(source,name),"rb").read()
+            storage.WriteAll("/roms/next/" + name,data,Progress(name,len(data)))
+            print("/roms/next/{0} : {1} bytes".format(name,len(data)))
     elif command == "mkdir":
         Need(words,1,1,"mkdir <dir>")
         storage.MakeDirectory(words[0])

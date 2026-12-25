@@ -4,7 +4,7 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 ## Before the first push
 
-- The boot ROM is GPLv3 : put the licence's text in, and say where its source is (`development/sources.md`). The owner has to choose the licence of the emulator around it.
+- The boot ROM is GPLv3, and in the older commits (`development/sources.md`). Either the licence's text goes in, or the owner has it taken out of the history.
 
 ## On the PC
 
@@ -16,6 +16,7 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 **Only when the owner says that it can be used.**
 
+- The boot ROM, which is now read from `/roms/next/` on the SD card : starting with it, the list when it is missing, and `control.py roms`.
 - Upload the latest version. The C128's display, storage and other shared parts, and the menu's move to `source/next`, have only been compiled for it.
 - The edges beside the picture, which are now made black in `next_video.c`.
 - TX-1696, from a card image with its large sound files.

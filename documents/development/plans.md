@@ -344,7 +344,7 @@ Made :
 - Other cores aren't included.
 - MAME is used for comparison. The FPGA source remains the reference.
 - The machine is an issue 5 (KS3) with 2MB.
-- The boot ROM is built in, as data. The Next's SD card files aren't put in this project.
+- The boot ROM isn't built in : `../roms.md`. The Next's SD card files aren't put in this project.
 - There is no real Next to try things on, so the FPGA source is the final word.
 - Some 28MHz programs may run slower than a real one on the board. Phase 5 measures it, and phase 13 is a serious attempt to reach 28MHz.
 

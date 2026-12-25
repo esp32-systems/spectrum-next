@@ -5,6 +5,7 @@ Python 3 programs, in `source/scripts`, run on the PC.
 | Script | Does |
 | --- | --- |
 | [control.py](../control.md) | Controls the emulator, on the board or the PC |
+| `getroms.py [directory]` | Gets the ROM from its own project, and checks it : [roms.md](../roms.md) |
 | `boardlog.py [seconds] [-n]` | Restarts the board, and shows its log for a time (10 seconds). `-n` : without restarting it |
 | `mamecompare.py [-frames n] <program> ...` | Runs a program here and in MAME, and compares the memory it leaves. The start of the file says where MAME's ROMs have to be |
 | `sdimage.py <image> <command>` | Looks in SD card images, puts files in them, makes new ones, and copies one to another (which makes the emulators' image work here) |

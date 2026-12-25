@@ -23,6 +23,7 @@
 #define NX_CLOCK_MHZ        (28)
 #define NX_TICKS_PER_PIXEL  (4)                                                     // Of 256 across
 
+void NXSetBootROM(const uint8_t *data);                                             // Before NXInitialise(). It has to stay
 bool NXInitialise(void);                                                            // Set up and reset. false : no memory
 void NXReset(bool hard);                                                            // hard : as if turned off and on
 void NXRunFrame(bool draw);

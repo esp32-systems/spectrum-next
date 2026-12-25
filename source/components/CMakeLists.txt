@@ -15,7 +15,7 @@
 #
 # *******************************************************************************************
 
-set(LIBRARY_PARTS common display usb keyboard hid sound storage z80 network next control)
+set(LIBRARY_PARTS common display usb keyboard hid sound storage roms z80 network next control)
 
 set(LIBRARY_SOURCES "")
 set(LIBRARY_INCLUDES include)

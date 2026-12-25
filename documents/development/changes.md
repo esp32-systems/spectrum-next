@@ -4,6 +4,11 @@ What has changed, newest first.
 
 ## 25th December 2026
 
+### ROMs are files on the SD card
+
+- They aren't built in. Each is a file in `/roms/next/`, read when it starts (`components/roms`). It lists any that are missing, and waits. `../roms.md`.
+- `getroms.py` fetches them, and `control.py roms` sends them to the board.
+
 ### The C128 is the reference design
 
 - The shared parts (`common`, `display`, `storage`, `sound`'s header, the board's build and the PC's `runtime`) are the C128's newer ones.

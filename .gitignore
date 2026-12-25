@@ -44,10 +44,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 #
-#       Made from the files in documents/reference by the Makefile.
-#
-next_rom.c
-#
 #       The PC version's SD card.
 #
 source/runtime/storage/

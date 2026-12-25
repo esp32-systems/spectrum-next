@@ -24,9 +24,8 @@
 static uint8_t *nothing = NULL;                                                     // Read where there is no memory,
 static uint8_t *unwanted = NULL;                                                    // and written
 
-static const uint8_t bootROM[] = {
-    #include "bootrom.h"
-};
+static const uint8_t *bootROM = NULL;                                               // The FPGA's, 8K
+void NXSetBootROM(const uint8_t *data) { bootROM = data; }
 
 /**
  * @brief      Memory that is on the chip, on the board.

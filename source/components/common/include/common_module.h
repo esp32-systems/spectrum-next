@@ -81,6 +81,8 @@ APIX int COMUartRead(void);                                                     
 //
 #ifdef RUNTIME
 bool SYSYield(void);
+const char *SYSProgramDirectory(void);                                              // Where the program is, with a / at the end
+bool SYSIsUnattended(void);                                                         // No window, and nothing controlling it
 void SYSExit(int code);                                                             // Close the runtime, with an exit code
 #define KEEPINRAM(x) x
 #else

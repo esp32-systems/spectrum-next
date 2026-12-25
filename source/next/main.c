@@ -35,6 +35,7 @@
 #include "z80_debugger.h"
 #endif
 
+static ROMFILE rom[] = { { "bootrom.bin",0x2000 },{ NULL } };                         // The rest are on the Next's card
 static int speed = -1;                                                              // -speed
 static uint32_t framesWanted = 0;                                                   // -frames, 0 for no limit
 static const char *pictureFile = NULL;                                              // -screenshot
@@ -137,6 +138,10 @@ int MAINPROGRAM(void) {
     SNDInitialise();
     STGInitialise();
     NETInitialise();
+    CTLSetWaiting(true);
+    if (!ROMLoad("next",rom,CTLUpdate)) return 1;
+    CTLSetWaiting(false);
+    NXSetBootROM(rom[0].data);
     if (!NXInitialise()) return 1;
     _Options();
     #ifdef CPU_DEBUGGER

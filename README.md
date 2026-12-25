@@ -56,4 +56,4 @@ It needs an SD card image, which isn't here : `documents/usage.md` says how to m
 - The ZX Spectrum Next team, whose FPGA source says exactly what the machine does, and NextZXOS's author, Garry Lancaster.
 - The authors of the public tests, and of the games and demos on the Next's own card, which it was tried with.
 
-The emulator is by Paul Robson and claude.ai. None of the Next's code is in it, but for the boot ROM, which is its authors'.
+The emulator is by Paul Robson and claude.ai. None of the Next's code is in it.

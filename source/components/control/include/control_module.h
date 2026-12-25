@@ -14,6 +14,7 @@
 #include "common_module.h"
 
 void CTLUpdate(void);                                                               // Do any commands that have come.
+void CTLSetWaiting(bool on);                                                        // There is no machine yet : only files, and pictures
 
 //
 //      The application's menu, for the MENU command. Without this, it says that it is shut.

@@ -15,6 +15,7 @@
 #endif
 #include <string.h>
 #include "apphelp.h"                                                         // APP_NAME and APP_HELP (CMake makes it)
+#include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>                                                         // Only in the file with main() : SDL3 needs it on some platforms.
 
 bool isAppRunning = true;
@@ -102,6 +103,10 @@ static void _Help(void) {
     if (APP_HELP[0] != '\0') printf("\n%s options :\n%s",APP_NAME,APP_HELP);
 }
 
+static bool unattended = false;
+bool SYSIsUnattended(void) { return unattended; }
+const char *SYSProgramDirectory(void) { const char *path = SDL_GetBasePath();return path == NULL ? "" : path; }
+
 int main(int argc,char *argv[]) {
     bool headless = false,debug = false,control = false;
     SYSSetArguments(argc,argv);                                                     // (The application may have its own.)
@@ -128,6 +133,7 @@ int main(int argc,char *argv[]) {
     #ifdef CPU_DEBUGGER
     if (debug) DBGStartStopped();
     #endif
+    unattended = headless && !control;
     SYSOpen(false,headless);                                                        // Start SDL and Mouse/Controller/Sound that use it
     const int result = MAINPROGRAM();                                                               // Run the program
     SYSClose();                                                                     // Close down
