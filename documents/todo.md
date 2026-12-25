@@ -2,10 +2,6 @@
 
 Outstanding work only. **When something is done, take it out of here**, and tick its box in `development/plans.md` if it has one. As of 25th December 2026.
 
-## Before the first push
-
-- The boot ROM is GPLv3, and in the older commits (`development/sources.md`). Either the licence's text goes in, or the owner has it taken out of the history.
-
 ## On the PC
 
 - The developer guide's sample programs, compared with what the guide says they show. (Needs the assembler sjasmplus.)

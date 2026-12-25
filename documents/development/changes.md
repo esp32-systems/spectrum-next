@@ -7,6 +7,7 @@ What has changed, newest first.
 ### ROMs are files on the SD card
 
 - They aren't built in. Each is a file in `/roms/next/`, read when it starts (`components/roms`). It lists any that are missing, and waits. `../roms.md`.
+- The boot ROM was taken out of the history too, at the owner's request, so every commit's ID from before then has changed.
 - `getroms.py` fetches them, and `control.py roms` sends them to the board.
 
 ### The C128 is the reference design

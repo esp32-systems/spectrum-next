@@ -33,14 +33,14 @@ Found by running the same program in both. The FPGA source says which is right :
 
 ## The boot ROM
 
-It isn't in the repository now, but was built in until 25th December 2026, so it is in the older commits. `../roms.md` says where it goes. Checked that day :
+It isn't in the repository now, but was built in until 25th December 2026, and was then taken out of the history as well. `../roms.md` says where it goes. Checked that day :
 
-- It is from the FPGA's repository, whose licence is GPLv3, with no other notice on the ROM. So it can be published, under the GPL's terms : with the licence's text, and saying where its source is. **That text would have to go with it.**
+- It is from the FPGA's repository, whose licence is GPLv3, with no other notice on the ROM. So it can be published, under the GPL's terms : with the licence's text, and saying where its source is. That text would have to go with it, so it is simpler left out.
 - Sinclair's ROMs, which are Amstrad's, and NextZXOS aren't here. They are read from the user's card image. The Next's distribution has its own licence : it can't be sold, only exact and whole copies are allowed, and Amstrad's permission for its ROMs is only for emulators. So don't add parts of it.
 
 ## Code from elsewhere
 
-Everything else is the owner's, from `aquarius-plus` at commit `2df5cfc`, except :
+Everything else is the owner's, from `aquarius-plus` at commit `9ab5096`, except :
 
 | | |
 | --- | --- |
