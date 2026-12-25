@@ -6,7 +6,7 @@ There are no ready-made downloads of this one yet. Until there are, `usage.md` e
 
 ## Installing it on the board
 
-The download for the board contains a file called `next-board.bin`. You copy this to the board over USB with a program called esptool. There are two ways to get esptool. If you don't have Python, use the first.
+The download for the board contains a file called `next-board.bin`. You copy this to the board over USB with a program called esptool. There are three ways to do this. If you aren't sure, use the first.
 
 ### Using the ready-made esptool
 
@@ -44,6 +44,17 @@ It takes about ten seconds. When it has finished, the board restarts and runs th
    ```
    esptool write-flash 0 next-board.bin
    ```
+
+### Using a web browser
+
+Espressif, who make the board's processor, have a web page called esptool-js that does the same job, so there is nothing to install. It needs Chrome or Edge on a computer. Firefox and Safari don't work.
+
+1. Plug a USB cable into your PC and the board's USB-C socket.
+2. Go to https://espressif.github.io/esptool-js/
+3. In the "Program" section, click "Connect". Choose the board from the list that appears, and click "Connect" again.
+4. Change the flash address to `0x0`. This is important, as the page suggests a different one.
+5. Choose the file `next-board.bin`, and click "Program".
+6. When it says that it has finished, unplug the board and plug it in again.
 
 ### Adding the ROMs
 
