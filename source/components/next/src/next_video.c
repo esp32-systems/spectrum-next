@@ -111,15 +111,18 @@ static void KEEPINRAM(_ShowLine)(int line,bool always) {
     if (!always && shown[line] == hash) return;
     shown[line] = hash;
     uint8_t *buffer = DSPRowBuffer();
-    const int edge = wide ? 0 : (DSP_WIDTH - WIDTH * 3) / 2 * DSP_BYTES_PER_PIXEL;  // (DSPRowOutput makes the edges black.)
+    const int edge = wide ? 0 : (DSP_WIDTH - WIDTH * 3) / 2 * DSP_BYTES_PER_PIXEL;  // (The edges are made black.)
     if (wide) {                                                                     // Each half is two
         uint32_t *w = (uint32_t *)buffer;                                           // (Words : it isn't cached.)
         for (int i = 0;i < WIDTH * 2;i += 2,w += 3) {
             const uint32_t a = rgb[pixels[halves ? i : i >> 1]],b = rgb[pixels[halves ? i + 1 : i >> 1]];
             w[0] = a | (a << 24);w[1] = (a >> 8) | (b << 16);w[2] = (b >> 16) | (b << 8);
         }
-    } else _Convert(buffer + edge);
-    DSPRowOutput(buffer,edge,DSP_STRIDE - edge * 2,line * 3,3);
+    } else {
+        memset(buffer,0,edge);memset(buffer + DSP_STRIDE - edge,0,edge);
+        _Convert(buffer + edge);
+    }
+    DSPRowOutput(buffer,0,DSP_STRIDE,line * 3,3);
 }
 
 /**

@@ -9,7 +9,7 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      What they are is in documents/hardware.md. Most just keep what is written, but for bits that
+//      What they are is in documents/development/hardware.md. Most just keep what is written, but for bits that
 //      aren't there (_masks) ; the rest are in the two switches.
 //
 

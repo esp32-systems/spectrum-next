@@ -9,7 +9,7 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      What they are is in documents/hardware.md. Ports the Next turns off by NextREG $82 to $85 are
+//      What they are is in documents/development/hardware.md. Ports the Next turns off by NextREG $82 to $85 are
 //      looked up by ENABLED().
 //
 

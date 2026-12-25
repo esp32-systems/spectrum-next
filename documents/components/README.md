@@ -4,7 +4,7 @@ Each is a directory in `source/components`, with an `include` (its interface) an
 
 | Component | Does |
 | --- | --- |
-| [next](next.md) | The machine : memory, ports, NextREGs, video, sound, cards, the menu and settings |
+| [next](next.md) | The machine : memory, ports, NextREGs, video, sound, cards |
 | [control](control.md) | Control from the PC |
 | [network](network.md) | The network, and the clock set from it |
 | [z80](z80.md) | The Z80N, and its debugger |

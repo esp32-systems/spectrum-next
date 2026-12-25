@@ -1,7 +1,7 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Name :      next_settings.c
+//      Name :      settings.c
 //      Purpose :   The settings, and keeping them in a file on the storage.
 //      Date :      23rd December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
@@ -17,8 +17,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "next_module_local.h"
-#include "next_devices.h"
+#include "menu.h"
+#include "next_module.h"
 #include "network_module.h"
 #include "sound_module.h"
 #include "storage_module.h"
@@ -30,8 +30,8 @@
 
 static int volume = USUAL_VOLUME;
 
-int NXGetVolume(void) { return volume; }
-void NXSetVolume(int percent) { volume = percent;SNDSetVolume(percent); }
+int SETGetVolume(void) { return volume; }
+void SETSetVolume(int percent) { volume = percent;SNDSetVolume(percent); }
 
 static int _GetSpeed(void) { return NXGetSpeed() == 0; }
 static void _SetSpeed(int n) { NXSetSpeed(n ? 0 : 1); }
@@ -53,7 +53,7 @@ static const struct {
     { "flatout",0,1,_GetSpeed,_SetSpeed },
     { "frames",0,2,NXGetFrameRate,NXSetFrameRate },                                 // The program's, 50Hz, 60Hz
     { "wide",0,1,_GetWide,_SetWide },
-    { "volume",0,100,NXGetVolume,NXSetVolume },
+    { "volume",0,100,SETGetVolume,SETSetVolume },
     { "left",0,NX_JOYSTICK_TYPES - 1,_GetLeft,_SetLeft },                           // The program's, or NextREG $05's types + 1
     { "right",0,NX_JOYSTICK_TYPES - 1,_GetRight,_SetRight },
     { "mouse",1,NX_MOUSE_SPEEDS,NXGetMouseDivisor,NXSetMouseDivisor },              // Its movement is divided by this
@@ -81,7 +81,7 @@ static void _UseLine(char *line,char cards[2][FS_MAXFILENAMESIZE+1]) {
  *
  * @param      wanted  Cards to put in instead, or NULLs
  */
-void NXLoadSettings(char *wanted[2]) {
+void SETLoad(char *wanted[2]) {
     char data[FILE_SIZE+1],cards[2][FS_MAXFILENAMESIZE+1] = { USUAL_CARD,"" };
     int32_t h = STGIsAvailable() ? FSOpenMode(FILE_NAME,FSMODE_READ) : -1;
     if (h >= 0) {
@@ -101,7 +101,7 @@ void NXLoadSettings(char *wanted[2]) {
  *
  * @return     false if they can't be.
  */
-bool NXSaveSettings(void) {
+bool SETSave(void) {
     char data[FILE_SIZE];
     int size = 0;
     for (int i = 0;i < SETTINGS;i++) size += snprintf(data + size,sizeof(data) - size,"%s %d\n",settings[i].name,settings[i].get());

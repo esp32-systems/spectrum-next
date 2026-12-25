@@ -59,25 +59,18 @@ bool NXLoadROM(char *fileName,bool machine);                                    
 void NXStartTest(const uint8_t *data,int size);
 
 //
-//      The menu (next_menu.c), and what it sets
+//      What the application's menu sets. It is given each key first : true if it is for the menu, and the
+//      Next shouldn't have it.
 //
-#define NX_MENU_COLUMNS     (46)
-#define NX_MENU_ROWS        (24)
 #define NX_JOYSTICK_TYPES   (9)
 #define NX_MOUSE_SPEEDS     (8)
 
-void NXMenuOpen(void);
-void NXMenuClose(void);
-bool NXMenuIsOpen(void);                                                            // The Next is stopped.
-const char *NXMenuGetText(int row);                                                 // What it shows (control.py)
-int NXMenuGetSelected(void);                                                        // The row chosen
-void NXLoadSettings(char *cards[2]);                                                // And put in the cards : these, or those saved
+void NXSetKeyFilter(bool (*filter)(uint8_t usbCode));
+const char *NXBuildCommit(void);                                                    // The git commit it was built from
 int NXGetFrameRate(void);                                                           // 0 the program's, 1 50Hz, 2 60Hz
 void NXSetFrameRate(int rate);
 bool NXGetWide(void);                                                               // The picture fills the display
 void NXSetWide(bool wide);
-int NXGetVolume(void);                                                              // 0-100
-void NXSetVolume(int volume);
 int NXGetJoystick(int n);                                                           // 0 the program's, or a type + 1
 void NXSetJoystick(int n,int type);
 int NXGetMouseDivisor(void);                                                        // 1-8
@@ -102,4 +95,5 @@ bool NXIsPaused(void);
 void NXRunFrames(uint32_t frames);                                                  // Run these, then pause.
 uint32_t NXFramesLeft(void);
 void NXDrawNextFrame(void);
+void NXRedrawAll(void);                                                             // Lines that haven't changed too
 const NXSTATISTICS *NXGetStatistics(void);

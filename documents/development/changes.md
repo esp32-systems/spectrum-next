@@ -2,12 +2,21 @@
 
 What has changed, newest first.
 
+## 25th December 2026
+
+### The C128 is the reference design
+
+- The shared parts (`common`, `display`, `storage`, `sound`'s header, the board's build and the PC's `runtime`) are the C128's newer ones.
+- The menu and settings are in the application, `source/next`. The machine is given the menu's key handler (`NXSetKeyFilter()`), and `control` its text (`CTLSetMenu()`).
+- The old copies of the Z80's made files, `source/z80_*.h`, are gone. Nothing used them.
+- The documents are arranged as the C128's are, with `todo.md`, `enhancements.md` and `validation.md` added.
+
 ## 24th December 2026
 
 ### Phases 14 and 15 : programs, and the documents
 
 - The programs on the Next's card were tried on the PC, and a selection on the board : `limits.md`. CP/M works.
-- `README.md`, `gettingstarted.md` and `components/next.md`.
+- `README.md`, `usage.md` and `components/next.md`.
 
 ### Phases 12 and 13 : the board's speed
 
@@ -75,7 +84,7 @@ What has changed, newest first.
 
 ### The start
 
-- The plan (`plan.md`) is agreed : a twin emulator, for the ESP32-P4-PC and the PC, modelled on `aquarius-plus`.
+- The plan (`plans.md`) is agreed : a twin emulator, for the ESP32-P4-PC and the PC, modelled on `aquarius-plus`.
 - `aistatus.md`, the state of the project, `limits.md`, and this file.
 - The reference is the FPGA source, branch `30205` (core 3.02.05). MAME is for comparison.
 - Other FPGA cores are left out.

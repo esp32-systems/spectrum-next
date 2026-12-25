@@ -57,6 +57,7 @@ static void _FillInfo(FSOBJECTINFO *fso,const char *name,const struct stat *info
     strcpy(fso->name,name);
     fso->isDirectory = S_ISDIR(info->st_mode);
     fso->isHidden = false;
+    fso->isProtected = !S_ISDIR(info->st_mode) && (info->st_mode & S_IWUSR) == 0;
     fso->size = fso->isDirectory ? 0 : (info->st_size > UINT32_MAX ? UINT32_MAX : (uint32_t)info->st_size);
     struct tm *t = localtime(&info->st_mtime);
     fso->date = (t->tm_year < 80) ? 0x21 : ((t->tm_year - 80) << 9) | ((t->tm_mon + 1) << 5) | t->tm_mday;

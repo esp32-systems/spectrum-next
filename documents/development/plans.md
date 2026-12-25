@@ -11,8 +11,8 @@ Both have the menu, the debugger and `control.py`.
 
 ## Ground rules
 
-- **Any code or material in `/aux/claude` can be used**, whatever its licence (the owner's decision). What wasn't written by the owner keeps its notices, and is listed in `documents/sources.md` with its licence.
-- **No code is copied from MAME**, including any copy of it in `/aux/claude` (`old/samcoupe-mame`). MAME, the FPGA source (GPLv3) and the developer guide are read for facts, which are listed in `documents/sources.md` too.
+- **Any code or material in `/aux/claude` can be used**, whatever its licence (the owner's decision). What wasn't written by the owner keeps its notices, and is listed in `documents/development/sources.md` with its licence.
+- **No code is copied from MAME**, including any copy of it in `/aux/claude` (`old/samcoupe-mame`). MAME, the FPGA source (GPLv3) and the developer guide are read for facts, which are listed in `documents/development/sources.md` too.
 - **The boot ROM is data.** The rest of the system (firmware, NextZXOS, the Spectrum ROMs) is loaded from the Next's own SD card, as on a real one.
 - **Where the sources disagree, the FPGA source wins**, because it is the machine. The order is below.
 - **Accuracy** : a line at a time for the picture, but Copper and register writes are placed within the line, as Next programs depend on them. The aim is that NextZXOS, and Next games and demos, run properly at the right speed.
@@ -84,14 +84,14 @@ source/environment/           the build system, board and PC
 source/scripts/               control.py, z80gen.py, mamecompare.py
 source/tests/                 test applications
 run/                          scripts to run the PC version
-documents/                    plan, aistatus, changes, limits, gettingstarted, hardware, sources, components/, scripts/, reference/
+documents/                    see /aux/systems/reference.md, section 9
 ```
 
 A new component goes in both `source/components/CMakeLists.txt` and `source/runtime/CMakeLists.txt`.
 
 ## The hardware, as the design needs it
 
-From the FPGA source. They go into `documents/hardware.md`, in full, in phase 1.
+From the FPGA source. They go into `documents/development/hardware.md`, in full, in phase 1.
 
 ### Timing
 
@@ -305,7 +305,7 @@ A serious attempt to reach 28MHz on the board. It is measured with real 28MHz pr
 
 ### 15. Documents
 
-- [x] `README.md`, `gettingstarted.md`, `limits.md`, `components/*.md`, `scripts/*.md`, `aistatus.md`.
+- [x] `README.md`, `usage.md`, `limits.md`, `components/*.md`, `scripts/*.md`, `aistatus.md`.
 
 ### 16. What hasn't been tried
 

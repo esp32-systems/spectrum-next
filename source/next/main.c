@@ -28,6 +28,7 @@
 //
 
 #include "specnext.h"
+#include "menu.h"
 #include <string.h>
 #include <stdlib.h>
 #ifdef CPU_DEBUGGER
@@ -141,7 +142,9 @@ int MAINPROGRAM(void) {
     #ifdef CPU_DEBUGGER
     DBGSetIdle(CTLUpdate);                                                          // Commands work in the debugger too.
     #endif
-    NXLoadSettings(cardFile);
+    static const CTLMENU menu = { MEN_ROWS,MEN_COLUMNS,MENIsOpen,MENGetSelected,MENGetText };
+    CTLSetMenu(&menu);NXSetKeyFilter(MENKey);
+    SETLoad(cardFile);
     if (speed >= 0) NXSetSpeed(speed);
     if (romFile != NULL && !NXLoadROM(romFile,true)) { LOG("Can't load %s",romFile);return 1; }
     if (loadFile != NULL && !NXLoadProgram(loadFile)) { LOG("Can't load %s",loadFile);return 1; }
@@ -151,6 +154,7 @@ int MAINPROGRAM(void) {
     LOG("Spectrum Next started");
     while (COMAppRunning()) {
         CTLUpdate();                                                                // Commands from the PC
+        if (MENUpdate()) { COMUpdate();continue; }                                  // It is open : the Next is stopped
         bool frame = NXUpdate();
         if (frame && framesWanted != 0 && NXGetFrameCount() >= framesWanted) break;
         COMUpdate();

@@ -14,3 +14,15 @@
 #include "common_module.h"
 
 void CTLUpdate(void);                                                               // Do any commands that have come.
+
+//
+//      The application's menu, for the MENU command. Without this, it says that it is shut.
+//
+typedef struct {
+    int rows,columns;
+    bool (*isOpen)(void);
+    int (*selected)(void);                                                          // The row chosen
+    const char *(*text)(int row);                                                   // What it shows
+} CTLMENU;
+
+void CTLSetMenu(const CTLMENU *menu);

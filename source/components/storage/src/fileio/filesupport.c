@@ -72,6 +72,9 @@ int32_t FSMapErrorCode(FRESULT res) {
         case FR_DISK_ERR:
         case FR_NOT_READY:
         case FR_NO_FILESYSTEM:
+            #ifndef RUNTIME
+            { extern void STGReportError(void);STGReportError(); }
+            #endif
             code = FSERR_STORAGE;break;
 
         case FR_INVALID_NAME:        

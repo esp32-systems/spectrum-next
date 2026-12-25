@@ -42,6 +42,7 @@ static void _FillInfo(FSOBJECTINFO *fso,const FILINFO *fInfo) {
     strcpy(fso->name,fInfo->fname);
     fso->isDirectory = (fInfo->fattrib & AM_DIR) != 0;
     fso->isHidden = (fInfo->fattrib & (AM_HID|AM_SYS)) != 0;
+    fso->isProtected = (fInfo->fattrib & AM_RDO) != 0;
     fso->size = fInfo->fsize;
     fso->date = fInfo->fdate;fso->time = fInfo->ftime;
 }
@@ -102,7 +103,7 @@ int32_t FSGetShortName(char *fileName,char *shortName) {
     if (!FSProcessFileName(&fileName)) return FSERR_BADNAME;
     FRESULT res = f_stat(fileName,&fInfo);
     if (res != FR_OK) return FSMapErrorCode(res);
-    snprintf(shortName,FS_SHORTNAMESIZE + 1,"%s",fInfo.altname[0] != '\0' ? fInfo.altname : fInfo.fname);
+    snprintf(shortName,FS_SHORTNAMESIZE + 1,"%.12s",fInfo.altname[0] != '\0' ? fInfo.altname : fInfo.fname);
     return 0;
 }
 

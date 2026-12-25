@@ -67,11 +67,14 @@ static bool changed = true;                                                     
 static uint8_t held[8];                                                             // The rows, 1 for down
 static uint16_t extras;                                                             // $B0 and $B1
 
+static bool (*keyFilter)(uint8_t usbCode) = NULL;                                   // The menu's
+void NXSetKeyFilter(bool (*filter)(uint8_t usbCode)) { keyFilter = filter; }
+
 /**
  * @brief      A key has gone down or up.
  */
 void NXKeyChanged(uint8_t usbCode,uint8_t modifiers,bool isDown) {
-    if (isDown && NXMenuKey(usbCode)) return;
+    if (isDown && keyFilter != NULL && keyFilter(usbCode)) return;
     down[usbCode] = isDown;NXKeysChanged();
 }
 

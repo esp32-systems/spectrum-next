@@ -129,7 +129,7 @@ int main(int argc,char *argv[]) {
     if (debug) DBGStartStopped();
     #endif
     SYSOpen(false,headless);                                                        // Start SDL and Mouse/Controller/Sound that use it
-    MAINPROGRAM();                                                                  // Run the program
+    const int result = MAINPROGRAM();                                                               // Run the program
     SYSClose();                                                                     // Close down
-    return exitCode;
+    return (exitCode != 0) ? exitCode : result;
 }

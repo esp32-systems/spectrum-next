@@ -148,4 +148,4 @@ A USB mouse is the Next's Kempston mouse.
 
 ## control.py
 
-`source/scripts/control.py` controls it from the PC : files on the card, keys, memory, pictures. `-r` is the emulator on the PC, started with `-control` ; without it, the board. [scripts/control.md](scripts/control.md) has all of it.
+`source/scripts/control.py` controls it from the PC : files on the card, keys, memory, pictures. `-r` is the emulator on the PC, started with `-control` ; without it, the board. [control.md](control.md) has all of it.

@@ -392,11 +392,14 @@ static void _Profile(void) {
     #endif
 }
 
+static const CTLMENU *menu = NULL;
+void CTLSetMenu(const CTLMENU *m) { menu = m; }
+
 static void _Menu(void) {                                                           // Nothing if it is shut
     _Reply("OK");
-    if (!NXMenuIsOpen()) return;
-    _AddText(" %X ",NXMenuGetSelected());
-    for (int row = 0;row < NX_MENU_ROWS;row++) _AddHex((const uint8_t *)NXMenuGetText(row),NX_MENU_COLUMNS);
+    if (menu == NULL || !menu->isOpen()) return;
+    _AddText(" %X ",menu->selected());
+    for (int row = 0;row < menu->rows;row++) _AddHex((const uint8_t *)menu->text(row),menu->columns);
 }
 
 static void _Network(void) {

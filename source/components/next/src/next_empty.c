@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      next_empty.c
-//      Purpose :   The parts there aren't yet : each goes when its phase of plan.md is done.
+//      Purpose :   The parts there aren't yet : each goes when its phase of plans.md is done.
 //      Date :      23rd December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //

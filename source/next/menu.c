@@ -1,7 +1,7 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Name :      next_menu.c
+//      Name :      menu.c
 //      Purpose :   The menu : resetting, cards, programs, and the emulator's settings.
 //      Date :      23rd December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
@@ -29,20 +29,19 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include "next_module_local.h"
-#include "next_devices.h"
+#include "menu.h"
+#include "next_module.h"
 #include "display_module.h"
 #include "network_module.h"
 #include "sound_module.h"
 #include "storage_module.h"
 #include "usb_keycodes.h"
-#include "commit.h"                                                                 // BUILD_COMMIT (made by the build)
 #ifdef CPU_DEBUGGER
 #include "z80_debugger.h"
 #endif
 
-#define COLUMNS         (NX_MENU_COLUMNS)                                           // Characters across
-#define ROWS            (NX_MENU_ROWS)                                              // and down
+#define COLUMNS         (MEN_COLUMNS)                                           // Characters across
+#define ROWS            (MEN_ROWS)                                              // and down
 #define FIRST_ROW       (2)                                                         // Of the items
 #define VALUE_COLUMN    (24)                                                        // Where their values are
 #define LIST_ROWS       (ROWS - FIRST_ROW - 2)                                      // Of the list of files
@@ -103,11 +102,11 @@ static void _Say(const char *format,...) {
     va_end(args);
 }
 
-static void _HardReset(void) { NXMenuClose();NXReset(true); }
-static void _SoftReset(void) { NXMenuClose();NXReset(false); }
+static void _HardReset(void) { MENClose();NXReset(true); }
+static void _SoftReset(void) { MENClose();NXReset(false); }
 
 static void _Button(bool drive) {
-    if (NXPressNMI(drive)) NXMenuClose(); else _Say("The Next isn't allowing it now");
+    if (NXPressNMI(drive)) MENClose(); else _Say("The Next isn't allowing it now");
 }
 
 static void _NMI(void) { _Button(false); }
@@ -131,8 +130,8 @@ static void _ChangeRate(int direction) { NXSetFrameRate((NXGetFrameRate() + dire
 static void _Picture(char *buffer,int size) { snprintf(buffer,size,"%s",NXGetWide() ? "Wide (1280)" : "Normal (960)"); }
 static void _ChangePicture(int direction) { NXSetWide(!NXGetWide()); }
 
-static void _Volume(char *buffer,int size) { snprintf(buffer,size,"%d%%",NXGetVolume()); }
-static void _ChangeVolume(int direction) { NXSetVolume((NXGetVolume() / 10 * 10 + direction * 10 + 110) % 110); }
+static void _Volume(char *buffer,int size) { snprintf(buffer,size,"%d%%",SETGetVolume()); }
+static void _ChangeVolume(int direction) { SETSetVolume((SETGetVolume() / 10 * 10 + direction * 10 + 110) % 110); }
 
 //
 //      The joysticks : what the program (or the card's CONFIG.INI) says, or always one type.
@@ -210,7 +209,7 @@ static const ITEM items[] = {
     { "Network",_Network,_ChangeNetwork,NULL },
     { "Time zone",_Zone,_ChangeZone,NULL },
     { NULL,NULL,NULL,NULL },
-    { "Close",NULL,NULL,NXMenuClose }
+    { "Close",NULL,NULL,MENClose }
 };
 
 #define ITEMS           ((int)(sizeof(items) / sizeof(ITEM)))
@@ -288,7 +287,7 @@ static void _ChooseEntry(void) {
     strcat(name,e->name);
     if (e->isDirectory) { strcpy(directory,name);_ReadDirectory();return; }         // Into one
     if (browsingFor == PROGRAM) {
-        if (NXLoadProgram(name)) NXMenuClose(); else _Say("It can't be loaded");
+        if (NXLoadProgram(name)) MENClose(); else _Say("It can't be loaded");
         return;
     }
     const bool none = strcmp(e->name,"(none)") == 0;
@@ -362,10 +361,10 @@ static void _Draw(void) {
     DSPFillRect(BOX_X,BOX_Y,BOX_WIDTH,BOX_HEIGHT,COLOUR_BORDER);
     for (int row = 0;row < ROWS;row++) {
         uint32_t ink = (row == 0) ? COLOUR_TITLE : COLOUR_INK,paper = COLOUR_PAPER;
-        if (row == NXMenuGetSelected()) { paper = ink;ink = COLOUR_PAPER; }
+        if (row == MENGetSelected()) { paper = ink;ink = COLOUR_PAPER; }
         for (int column = 0;column < COLUMNS;column++) _DrawCharacter(fb,column,row,text[row][column],ink,paper);
     }
-    const char *commit = BUILD_COMMIT;                                              // In the frame's bottom edge, on the right
+    const char *commit = NXBuildCommit();                                           // In the frame's bottom edge, on the right
     int start = COLUMNS + 1 - (int)strlen(commit);
     for (int i = 0;commit[i] != '\0';i++) _DrawCharacter(fb,start + i,ROWS,commit[i],COLOUR_INK,COLOUR_BORDER);
     DSPFlush(BOX_Y,BOX_HEIGHT);
@@ -377,18 +376,18 @@ static void _Draw(void) {
 //
 // *******************************************************************************************
 
-bool NXMenuIsOpen(void) { return open; }
+bool MENIsOpen(void) { return open; }
 
-void NXMenuOpen(void) {
+void MENOpen(void) {
     if (open) return;
     open = changed = true;browsing = false;selected = 0;message[0] = '\0';
     SNDMute(true);
 }
 
-void NXMenuClose(void) {
+void MENClose(void) {
     if (!open) return;
     open = browsing = false;
-    if (settingsChanged && !NXSaveSettings()) LOG("Can't save the settings");
+    if (settingsChanged && !SETSave()) LOG("Can't save the settings");
     settingsChanged = false;
     SNDMute(NXIsPaused());
     NXSetSpeed(NXGetSpeed());                                                       // (Time starts again from now.)
@@ -400,9 +399,9 @@ void NXMenuClose(void) {
  *
  * @return     A row of COLUMNS characters.
  */
-const char *NXMenuGetText(int row) { return text[row]; }
+const char *MENGetText(int row) { return text[row]; }
 
-int NXMenuGetSelected(void) { return FIRST_ROW + (browsing ? entry - top : selected); }
+int MENGetSelected(void) { return FIRST_ROW + (browsing ? entry - top : selected); }
 
 /**
  * @brief      A key, when the list of files is shown.
@@ -439,7 +438,7 @@ static void _MenuKey(uint8_t code) {
             if (item->change != NULL) { item->change(direction);settingsChanged = true; }
             break;
         case KEY_ESC:
-            NXMenuClose();break;
+            MENClose();break;
     }
 }
 
@@ -449,9 +448,9 @@ static void _MenuKey(uint8_t code) {
 static void _FunctionKey(uint8_t code) {
     switch (code) {
         case KEY_F1:  NXReset(true);break;
-        case KEY_F3:  if (nx.nr[0x06] & 0x20) NXWriteRegister(0x05,NXReadRegister(0x05) ^ 4);break;
+        case KEY_F3:  if (NXReadRegister(0x06) & 0x20) NXWriteRegister(0x05,NXReadRegister(0x05) ^ 4);break;
         case KEY_F4:  NXReset(false);break;
-        case KEY_F8:  if (nx.nr[0x06] & 0x80) NXWriteRegister(0x07,(nx.nr[0x07] + 1) & 3);break;
+        case KEY_F8:  if (NXReadRegister(0x06) & 0x80) NXWriteRegister(0x07,(NXReadRegister(0x07) + 1) & 3);break;
         case KEY_F9:  NXPressNMI(false);break;
         case KEY_F10: NXPressNMI(true);break;
     }
@@ -462,10 +461,10 @@ static void _FunctionKey(uint8_t code) {
  *
  * @return     true if it is open, so the Next is stopped.
  */
-bool NXMenuUpdate(void) {
+bool MENUpdate(void) {
     while (keysOut != __atomic_load_n(&keysIn,__ATOMIC_ACQUIRE)) {
         const uint8_t code = keyQueue[keysOut++ % KEYS];
-        if (code == KEY_SYSRQ || code == KEY_F12) { if (open) NXMenuClose(); else NXMenuOpen(); }
+        if (code == KEY_SYSRQ || code == KEY_F12) { if (open) MENClose(); else MENOpen(); }
         else if (!open) _FunctionKey(code);
         else {
             changed = true;message[0] = '\0';
@@ -484,7 +483,7 @@ bool NXMenuUpdate(void) {
  *
  * @return     true if it is for the menu, and the Next shouldn't have it.
  */
-bool NXMenuKey(uint8_t code) {
+bool MENKey(uint8_t code) {
     #ifdef CPU_DEBUGGER
     if (DBGIsShowing()) return false;
     #endif

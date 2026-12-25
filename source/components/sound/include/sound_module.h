@@ -24,6 +24,10 @@
 //
 typedef void (*SNDSOURCEFUNCTION)(int16_t *stereo,int frames);
 
+#ifndef RUNTIME
+#define SOUND_MONO                                                                  // The board plays left and right mixed.
+#endif
+
 void SNDInitialise(void);                                                           // Start the sound output, silent.
 #define SOUND_RECENT    (480)                                                       // Pairs of samples
 void SNDGetRecent(int16_t *stereo);                                                 // The last played, for tests

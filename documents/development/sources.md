@@ -31,6 +31,13 @@ Found by running the same program in both. The FPGA source says which is right :
 | `LDWS` | Carry is kept | Carry is set only if D becomes 0, as nothing preserves it |
 | `PIXELDN` at the last line | Carries into the top bits of H | They don't change |
 
+## The boot ROM
+
+`source/components/next/src/bootrom.h` is the only ROM here. Checked on 25th December 2026 :
+
+- It is from the FPGA's repository, whose licence is GPLv3, with no other notice on the ROM. So it can be published, under the GPL's terms : with the licence's text, and saying where its source is. **That text isn't in this repository yet.**
+- Sinclair's ROMs, which are Amstrad's, and NextZXOS aren't here. They are read from the user's card image. The Next's distribution has its own licence : it can't be sold, only exact and whole copies are allowed, and Amstrad's permission for its ROMs is only for emulators. So don't add parts of it.
+
 ## Code from elsewhere
 
 Everything else is the owner's, from `aquarius-plus` at commit `2df5cfc`, except :

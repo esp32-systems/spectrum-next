@@ -14,7 +14,7 @@
 #include "next_module.h"
 
 //
-//      The memory chip (documents/hardware.md). Programs' page 0 is at PAGE_BASE. Pages 10, 11 and 14
+//      The memory chip (documents/development/hardware.md). Programs' page 0 is at PAGE_BASE. Pages 10, 11 and 14
 //      aren't in it, as programs see them, but in fast memory that the ULA and tilemap read too.
 //
 #define SRAM_SIZE       (0x200000)
@@ -139,4 +139,3 @@ void NXSpeedChanged(void);
 int NXExecuteContended(int cycles);                                                 // The Z80, at 3.5MHz (next_contended.c)
 
 void NXCountCycles(int cycles);                                                     // For the statistics
-void NXRedrawAll(void);

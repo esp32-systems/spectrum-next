@@ -38,9 +38,12 @@ void SYSOpen(bool muteSound,bool isHeadless) {
     headless = isHeadless;
     soundMuted = muteSound || headless;
     if (headless) {
-        if (!SDL_Init(0)) {                                                         // Only SDL's clock is used.
+        SDL_SetHint(SDL_HINT_AUDIO_DRIVER,"dummy");                                 // The sound is made, but not heard.
+        SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS,"1");                               // Ctrl-C and kill still stop it.
+        if (!SDL_Init(SDL_INIT_AUDIO)) {
             exit(printf( "SDL could not initialize! SDL_Error: %s\n", SDL_GetError()));
         }
+        SOUNDOpen();SOUNDPlay();
         startTime = COMClock();
         return;
     }
@@ -48,7 +51,7 @@ void SYSOpen(bool muteSound,bool isHeadless) {
     if (!SDL_Init(SDL_INIT_VIDEO|SDL_INIT_AUDIO|SDL_INIT_GAMEPAD))    {              // Try to initialise SDL Video and Audio
         exit(printf( "SDL could not initialize! SDL_Error: %s\n", SDL_GetError()));
     }
-    mainWindow = SDL_CreateWindow("ZX Spectrum Next",                           // Try to create a window,
+    mainWindow = SDL_CreateWindow("ZX Spectrum Next",                              // Try to create a window,
                             DSP_WIDTH,DSP_HEIGHT,SDL_WINDOW_RESIZABLE);             // the size of the display.
     if (mainWindow == NULL) {
         exit(printf( "Window could not be created! SDL_Error: %s\n", SDL_GetError() ));
