@@ -30,7 +30,26 @@ It was compared on 25th December 2026. The one on the `master` branch is differe
 
 ## On the Next's card image
 
-The firmware loads the rest from the card image. They aren't in the repository. They come with the Next's system, from https://www.specnext.com/latestdistro/, or https://gitlab.com/thesmog358/tbblue. `usage.md` says how to make the image.
+The firmware loads the rest from the card image. They aren't in the repository. They come with the Next's system, which is free to download.
+
+### How to get it
+
+1. Go to https://www.specnext.com/latestdistro/ and download "image for emulators". On 25th December 2026 that was https://downloads.specnext.com/distro/26.11a/sn-emulator-26.11a.zip (69MB).
+2. Unpack it. The file you need is `cspect-next-1gb.img`, which is 1GB.
+3. Its format is too small for the Next's own firmware, so it has to be copied to a new image, called `next.img`. In a terminal, in this project's directory, type :
+
+   ```
+   python3 source/scripts/sdimage.py next.img create 1024
+   python3 source/scripts/sdimage.py next.img copy cspect-next-1gb.img
+   ```
+
+4. Put `next.img` in the main directory of the board's SD card, not in `roms`. On the PC, put it beside the program, or in the `-storage` directory.
+
+The first time it starts, the Next shows a test picture, and tries each display mode. Press ENTER to choose the one that is showing.
+
+The files are also at https://gitlab.com/thesmog358/tbblue, one by one.
+
+### What is in it
 
 These are what the standard machine uses, at that repository's commit `72a3b88b` (25th December 2026). **They change with each release**, so another sum doesn't mean a bad file :
 
