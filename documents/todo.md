@@ -11,8 +11,7 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 **Only when the owner says that it can be used.**
 
-- The boot ROM, which is now read from `/roms/next/` on the SD card : starting with it, the list when it is missing, and `control.py roms`.
-- Upload the latest version. The C128's display, storage and other shared parts, and the menu's move to `source/next`, have only been compiled for it.
+- The list of ROMs, when one is missing from the SD card.
 - The edges beside the picture, which are now made black in `next_video.c`.
 - TX-1696, from a card image with its large sound files.
 - CP/M.
