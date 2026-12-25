@@ -39,6 +39,7 @@ It needs an SD card image, which isn't here : `documents/usage.md` says how to m
 | | |
 | --- | --- |
 | `documents/usage.md` | How to build it and use it |
+| `documents/roms.md` | The ROMs it needs, and where to get them |
 | `documents/limits.md` | How fast it is, and what is different |
 | `documents/todo.md` | What is still to be done |
 | `documents/enhancements.md` | What it has that a real one doesn't |

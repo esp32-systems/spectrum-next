@@ -1,0 +1,41 @@
+# ROMs
+
+## Built in
+
+| File | Bytes | What it is | SHA-256 |
+| --- | --- | --- | --- |
+| `bootrom.bin` | 8192 | The FPGA's boot ROM, which loads the firmware from the card | `33f04fd104eb428eff1afe18854e3fc232019a20948ce8efed01f04f1196d815` |
+
+It is in the repository, as `source/components/next/src/bootrom.h`, so there is nothing to get. It is from the Next's FPGA project, branch `30205`, and was compared with it on 25th December 2026 :
+
+```
+curl -L -o bootrom.bin https://gitlab.com/SpectrumNext/ZX_Spectrum_Next_FPGA/-/raw/30205/cores/zxnext/src/rom/bootrom.bin
+```
+
+The one on the `master` branch is different.
+
+## On the SD card
+
+The firmware loads the rest from the card image. They aren't in the repository. They come with the Next's system, from https://www.specnext.com/latestdistro/, or https://gitlab.com/thesmog358/tbblue. `usage.md` says how to make the image.
+
+These are what the standard machine uses, at that repository's commit `72a3b88b` (25th December 2026). **They change with each release**, so another sum doesn't mean a bad file :
+
+| File | Bytes | What it is | SHA-256 |
+| --- | --- | --- | --- |
+| `TBBLUE.FW` | 635904 | The firmware | `d99835771a0fc035b1871b597a68ff11f465a0c6317ebb26b4089ac203962e64` |
+| `machines/next/enNextZX.rom` | 65536 | NextZXOS and NextBASIC | `6f7fcd3579e84e390bcdf89907b78f90a01aa848b25fe7807f80c66b3aa69d5e` |
+| `machines/next/enNxtmmc.rom` | 8192 | The card's DivMMC ROM | `51854634758ddace36d5fc8b81f5e97a34c0538c511bc895bb9821c463235e84` |
+| `machines/next/enNextMf.rom` | 8192 | The Multiface | `96b57f9b1ecba422c46ae567f5aaba7736d9a6efc66585cd33a83804ce6485c7` |
+| `machines/next/keymap.bin` | 1024 | The keyboard | `0562011661feba338be40d47fe2b935811cb9e1d2b724851c4dd1b14cfbe82e3` |
+
+`machines/next` there also has the 48K, 128K and +3 ROMs, for the firmware's other machines, and for `-rom`.
+
+## May they be published?
+
+The boot ROM may, under the GPLv3. The card's files only as an exact copy of the whole distribution, and never sold. See `development/sources.md`.
+
+## Checking
+
+```
+sha256sum <file>
+```
