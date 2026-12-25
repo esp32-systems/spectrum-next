@@ -1,4 +1,4 @@
-# spec-next
+# spectrum-next
 
 ### ZX Spectrum Next emulation on the ESP32-P4-PC board
 

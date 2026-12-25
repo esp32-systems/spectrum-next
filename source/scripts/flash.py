@@ -17,7 +17,7 @@
 #
 import glob,os,shutil,subprocess,sys,tempfile
 
-REPOSITORY = "esp32-systems/spec-next"
+REPOSITORY = "esp32-systems/spectrum-next"
 NAME = "next-board"
 
 def Esptool():

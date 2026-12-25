@@ -1,6 +1,6 @@
 # GitHub, and putting it on the board
 
-The repository is https://github.com/esp32-systems/spec-next. `.github/workflows/build.yml` has GitHub build three things, each time `master` is pushed (unless only `development` or `components` documents changed) :
+The repository is https://github.com/esp32-systems/spectrum-next. `.github/workflows/build.yml` has GitHub build three things, each time `master` is pushed (unless only `development` or `components` documents changed) :
 
 | | |
 | --- | --- |
