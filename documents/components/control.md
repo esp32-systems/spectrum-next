@@ -2,7 +2,7 @@
 
 `source/components/control`
 
-Control of the emulator from the PC : on the board through the USB-C socket that the log uses, on the PC a TCP port (`-control`, 127.0.0.1:6565). `source/scripts/control.py` is the other end : see [its document](../scripts/control.md).
+Control of the emulator from the PC : on the board through the USB-C socket that the log uses, on the PC a TCP port (`-control`, 127.0.0.1:6565). `source/scripts/control.py` is the other end : see [its document](../control.md).
 
 ## Usage
 
