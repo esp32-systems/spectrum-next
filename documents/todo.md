@@ -6,7 +6,6 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 - The developer guide's sample programs, compared with what the guide says they show. (Needs the assembler sjasmplus.)
 - Pentagon programs. (Needs some : there are none on the Next's card.)
-- The tests in `tests/z80` and `tests/machine` need z80asm, which wasn't installed on 25th December 2026, so they weren't run after the framework was changed.
 
 ## On the board
 

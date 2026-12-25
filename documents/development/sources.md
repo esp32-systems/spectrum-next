@@ -53,3 +53,7 @@ Everything else is the owner's, from `aquarius-plus` at commit `9ab5096`, except
 - Zilog's Z80 CPU User Manual, and "The Undocumented Z80 Documented" by Sean Young : the Z80.
 - USB HID Usage Tables : `usb_keycodes.h`.
 - Olimex's ESP32-P4-PC manual and demos : the board.
+
+## The licence
+
+**MIT** (`LICENSE`), with the parts by others in `NOTICE`. On 25th December 2026 the code was compared with xemu's own source, as some of the C128's is from it : there is none here.

@@ -84,7 +84,7 @@ source/environment/           the build system, board and PC
 source/scripts/               control.py, z80gen.py, mamecompare.py
 source/tests/                 test applications
 run/                          scripts to run the PC version
-documents/                    see /aux/systems/reference.md, section 9
+documents/                    see /aux/systems/common/reference.md, section 9
 ```
 
 A new component goes in both `source/components/CMakeLists.txt` and `source/runtime/CMakeLists.txt`.

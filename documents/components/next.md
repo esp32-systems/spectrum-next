@@ -29,7 +29,7 @@ while (COMAppRunning()) NXUpdate();                         // Run what is due, 
 | `next_keys.c`, `next_joystick.c` | Input |
 | `next_sdcard.c`, `next_clock.c` | The SPI cards, and the I2C clock |
 | `next_load.c` | Loading programs without NextZXOS |
-| `source/next/menu.c`, `settings.c` | The menu, and `specnext.cfg`. They are in the application, not here |
+| `source/next/menu.c`, `settings.c` | The menu, and `next.cfg`. They are in the application, not here |
 | `next_empty.c` | What isn't emulated : the UARTs and the FPGA's buttons |
 
 `next_module_local.h` has `nx`, the machine's state. `next_devices.h` has what each device offers the rest.

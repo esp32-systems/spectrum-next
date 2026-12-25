@@ -60,13 +60,14 @@ bool NXLoadROM(char *fileName,bool machine);                                    
 void NXStartTest(const uint8_t *data,int size);
 
 //
-//      What the application's menu sets. It is given each key first : true if it is for the menu, and the
+//      What the application sets, by its menu. It is given each key first : true if it has used it, and the
 //      Next shouldn't have it.
 //
 #define NX_JOYSTICK_TYPES   (9)
 #define NX_MOUSE_SPEEDS     (8)
 
-void NXSetKeyFilter(bool (*filter)(uint8_t usbCode));
+void NXType(const char *text);                                                      // Type it. \n is ENTER
+void NXSetKeyFilter(bool (*filter)(uint8_t usbCode,uint8_t modifiers));
 const char *NXBuildCommit(void);                                                    // The git commit it was built from
 int NXGetFrameRate(void);                                                           // 0 the program's, 1 50Hz, 2 60Hz
 void NXSetFrameRate(int rate);

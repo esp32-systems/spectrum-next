@@ -2,7 +2,7 @@
 
 What it lacks is in `limits.md`. How to use these is in `usage.md`.
 
-- **A menu** (Print Screen), with the settings kept in `specnext.cfg`.
+- **A menu** (Print Screen), with the settings kept in `next.cfg`.
 - **`.nex`, `.sna` and `.snx` programs start from the menu**, without NextZXOS.
 - **SD cards are image files**, two of them, changed from the menu.
 - **Speed** : flat out, as well as real.

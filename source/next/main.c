@@ -24,10 +24,12 @@
 //          -sd <file>          The SD card : an image file in the storage (else the menu's, or next.img)
 //          -sd2 <file>         A second
 //          -sound <file>       Save the sound (a WAV file on the PC)
+//          -type <text>        Type this once NextZXOS has started. \n is ENTER
 //          -dump <file>        Save memory from $C000 up, as the Z80 sees it, when it closes
 //
 
 #include "specnext.h"
+#include "input.h"
 #include "menu.h"
 #include <string.h>
 #include <stdlib.h>
@@ -35,7 +37,7 @@
 #include "z80_debugger.h"
 #endif
 
-static ROMFILE rom[] = { { "bootrom.bin",0x2000 },{ NULL } };                         // The rest are on the Next's card
+static ROMFILE rom[] = { { "bootrom.bin",0x2000 },{ NULL } };                       // The rest are on the Next's card
 static int speed = -1;                                                              // -speed
 static uint32_t framesWanted = 0;                                                   // -frames, 0 for no limit
 static const char *pictureFile = NULL;                                              // -screenshot
@@ -43,7 +45,9 @@ static const char *testFile = NULL;                                             
 static char *romFile = NULL,*loadFile = NULL;                                       // -rom, -load
 static char *cardFile[2] = { NULL,NULL };                                           // -sd, -sd2
 static FILE *soundFile = NULL;                                                      // -sound
-static const char *dumpFile = NULL;                                                 // -dump
+static const char *dumpFile = NULL,*typeText = NULL;                                // -dump, -type
+
+#define READY_FRAMES    (600)                                                   // NextZXOS's menu is there by then
 
 /**
  * @brief      Read the command line (the runtime's ; the board has none).
@@ -59,6 +63,7 @@ static void _Options(void) {
         if (strcmp(option,"-rom") == 0) romFile = value;
         if (strcmp(option,"-load") == 0) loadFile = value;
         if (strcmp(option,"-dump") == 0) dumpFile = value;
+        if (strcmp(option,"-type") == 0) typeText = value;
         if (strcmp(option,"-sound") == 0) soundFile = fopen(value,"wb");
         if (strcmp(option,"-sd") == 0) cardFile[0] = value;
         if (strcmp(option,"-sd2") == 0) cardFile[1] = value;
@@ -128,6 +133,17 @@ static bool _SaveMemory(void) {
 }
 
 /**
+ * @brief      Type -type's text, in which \\n is ENTER.
+ */
+static void _Type(void) {
+    char *text = strdup(typeText),*to = text;
+    for (const char *p = typeText;*p != '\0';p++) if (p[0] == '\\' && p[1] == 'n') { *to++ = '\n';p++; } else *to++ = *p;
+    *to = '\0';
+    NXType(text);
+    free(text);typeText = NULL;
+}
+
+/**
  * @brief      Run the Next.
  *
  * @return     Never returns on the board.
@@ -138,17 +154,17 @@ int MAINPROGRAM(void) {
     SNDInitialise();
     STGInitialise();
     NETInitialise();
+    if (!NXInitialise()) return 1;                                                  // (Before the ROM, while there is room.)
     CTLSetWaiting(true);
     if (!ROMLoad("next",rom,CTLUpdate)) return 1;
     CTLSetWaiting(false);
-    NXSetBootROM(rom[0].data);
-    if (!NXInitialise()) return 1;
+    NXSetBootROM(rom[0].data);NXReset(true);
     _Options();
     #ifdef CPU_DEBUGGER
     DBGSetIdle(CTLUpdate);                                                          // Commands work in the debugger too.
     #endif
     static const CTLMENU menu = { MEN_ROWS,MEN_COLUMNS,MENIsOpen,MENGetSelected,MENGetText };
-    CTLSetMenu(&menu);NXSetKeyFilter(MENKey);
+    CTLSetMenu(&menu);INPInitialise();
     SETLoad(cardFile);
     if (speed >= 0) NXSetSpeed(speed);
     if (romFile != NULL && !NXLoadROM(romFile,true)) { LOG("Can't load %s",romFile);return 1; }
@@ -160,7 +176,9 @@ int MAINPROGRAM(void) {
     while (COMAppRunning()) {
         CTLUpdate();                                                                // Commands from the PC
         if (MENUpdate()) { COMUpdate();continue; }                                  // It is open : the Next is stopped
+        INPUpdate();
         bool frame = NXUpdate();
+        if (typeText != NULL && NXGetFrameCount() >= READY_FRAMES) _Type();
         if (frame && framesWanted != 0 && NXGetFrameCount() >= framesWanted) break;
         COMUpdate();
     }

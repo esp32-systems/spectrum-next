@@ -39,6 +39,7 @@
 //      PAUSE, RESUME               Stop and start the Next
 //      RUN <frames>                Run that many frames, then pause
 //      SPEED [n]                   OK <n> : times real speed, 0 flat out
+//      TYPE <text>                 Type it (hex pairs)
 //      KEYS <modifiers> [codes]    Hold these USB keys (hex pairs, 6 at most), until the next KEYS
 //      NETWORK [<in>]              OK <state> <address> : 0 off, 1 broken, 2 no cable, 3 no address,
 //                                  4 ready. <in> 0 pretends that the cable is out, 1 in
@@ -366,6 +367,17 @@ static void _Report(void) {                                                     
     _Reply("OK");
 }
 
+/**
+ * @brief      TYPE <text> : type it, as hex pairs.
+ */
+static void _Type(void) {
+    int count = _Bytes(1,data,MAX_DATA - 1);
+    if (count < 0) { _Error("arguments",0);return; }
+    data[count] = '\0';
+    NXType((char *)data);
+    _Reply("OK");
+}
+
 static void _Keys(void) {
     uint32_t modifiers;
     int count = (argumentCount > 2) ? _Bytes(2,data,6) : 0;
@@ -542,6 +554,7 @@ static void _Execute(void) {
     else if (strcmp(word,"REPORT") == 0) _Report();
     else if (strcmp(word,"NETWORK") == 0) _Network();
     else if (strcmp(word,"KEYS") == 0) _Keys();
+    else if (strcmp(word,"TYPE") == 0) _Type();
     else if (strcmp(word,"MENU") == 0) _Menu();
     else if (strcmp(word,"PROFILE") == 0) _Profile();
     else if (strcmp(word,"STATS") == 0) _Statistics();

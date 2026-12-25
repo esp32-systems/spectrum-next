@@ -267,6 +267,7 @@ static void KEEPINRAM(_RunLine)(int row,int start) {
  * @param[in]  draw  false not to draw it
  */
 void KEEPINRAM(NXRunFrame)(bool draw) {
+    NXTypeFrame();
     nx.frame = &timings[nx.timing][nx.hz60];
     NXContentionChanged();
     const int lineTicks = nx.frame->lineTicks,lines = nx.frame->lines;

@@ -15,10 +15,31 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <unistd.h>
+#ifdef _WIN32
+//
+//      Windows has the same functions, but its own errors, and its own way to close a socket.
+//
+#define NOGDI                                                                       // (It has an ERROR of its own.)
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#undef errno
+#undef EAGAIN
+#undef EWOULDBLOCK
+#undef EINPROGRESS
+#undef ENOTCONN
+#define errno           WSAGetLastError()
+#define EAGAIN          WSAEWOULDBLOCK
+#define EWOULDBLOCK     WSAEWOULDBLOCK
+#define EINPROGRESS     WSAEWOULDBLOCK
+#define ENOTCONN        WSAENOTCONN
+#define MSG_NOSIGNAL    (0)
+#define close           closesocket
+#else
 #include <netdb.h>
 #include <sys/select.h>
 #include <sys/socket.h>
-#include <unistd.h>
+#endif
 #include "network_module_local.h"
 #ifndef RUNTIME
 #include "esp_pthread.h"
@@ -59,6 +80,15 @@ static bool _WaitToWrite(int s) {
     return select(s + 1,NULL,&set,NULL,&time) > 0;
 }
 
+static void _DontWait(int s) {
+    #ifdef _WIN32
+    u_long on = 1;
+    ioctlsocket(s,FIONBIO,&on);
+    #else
+    fcntl(s,F_SETFL,fcntl(s,F_GETFL,0) | O_NONBLOCK);
+    #endif
+}
+
 /**
  * @brief      Connect to tcp://host:port
  *
@@ -79,12 +109,12 @@ static int _TcpOpen(const char *name) {
     int error = 0;
     if (s < 0) error = NETERR_OTHER;
     else {
-        fcntl(s,F_SETFL,fcntl(s,F_GETFL,0) | O_NONBLOCK);                           // Nothing after this waits.
+        _DontWait(s);                                                               // Nothing after this waits.
         if (connect(s,found->ai_addr,found->ai_addrlen) != 0) {
             int problem = 0;
             socklen_t size = sizeof(problem);
             if (errno != EINPROGRESS) error = NETERR_NOTFOUND;
-            else if (!_WaitToWrite(s) || getsockopt(s,SOL_SOCKET,SO_ERROR,&problem,&size) != 0 || problem != 0) error = NETERR_OTHER;
+            else if (!_WaitToWrite(s) || getsockopt(s,SOL_SOCKET,SO_ERROR,(void *)&problem,&size) != 0 || problem != 0) error = NETERR_OTHER;
         }
         if (error != 0) close(s);
     }
@@ -98,7 +128,7 @@ static int _TcpOpen(const char *name) {
  */
 static int _TcpRead(int s,uint8_t *data,int size) {
     if (size == 0) return 0;
-    int count = recv(s,data,size,0);
+    int count = recv(s,(void *)data,size,0);
     if (count > 0) return count;
     if (count == 0 || errno == ENOTCONN) return NETERR_EOF;
     return (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINPROGRESS) ? 0 : NETERR_OTHER;
@@ -109,7 +139,7 @@ static int _TcpRead(int s,uint8_t *data,int size) {
  */
 static int _TcpWrite(int s,const uint8_t *data,int size) {
     for (int done = 0;done < size;) {
-        int count = send(s,data + done,size - done,MSG_NOSIGNAL);
+        int count = send(s,(const void *)(data + done),size - done,MSG_NOSIGNAL);
         if (count > 0) { done += count;continue; }
         if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINPROGRESS) return NETERR_OTHER;
         if (!_WaitToWrite(s)) return NETERR_OTHER;                                  // (The other end isn't taking it.)
@@ -184,6 +214,10 @@ static void *_Thread(void *unused) {
 static bool _Start(void) {
     if (isRunning) return true;
     pthread_t thread;
+    #ifdef _WIN32
+    WSADATA sockets;
+    WSAStartup(MAKEWORD(2,2),&sockets);
+    #endif
     #ifndef RUNTIME
     esp_pthread_cfg_t config = esp_pthread_get_default_config();
     config.pin_to_core = THREAD_CORE;config.prio = THREAD_PRIORITY;

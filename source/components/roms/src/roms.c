@@ -22,6 +22,9 @@
 #include "roms_module.h"
 #include "display_module.h"
 #include "storage_module.h"
+#ifndef RUNTIME
+#include "esp_heap_caps.h"
+#endif
 
 #define SCALE           (3)                                                         // Pixel size
 #define CELL_WIDTH      (6 * SCALE)
@@ -34,6 +37,18 @@
 #define COLOUR_TITLE    (0xFFFF11)
 
 /**
+ * @brief      Get memory for one. On the board it is PSRAM : small pieces are usually internal, and would
+ *             leave no room for the machine's own large ones.
+ */
+static uint8_t *_Allocate(uint32_t size) {
+    #ifdef RUNTIME
+    return malloc(size);
+    #else
+    return heap_caps_malloc(size,MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    #endif
+}
+
+/**
  * @brief      Read one, if it is there and is the right size.
  *
  * @return     NULL, or what is wrong with it.
@@ -41,7 +56,7 @@
 static const char *_LoadOne(const char *machine,ROMFILE *rom) {
     char name[FS_MAXFILENAMESIZE+1];
     const char *problem = "isn't there";
-    uint8_t *data = malloc(rom->size);
+    uint8_t *data = _Allocate(rom->size);
     if (data == NULL) return "doesn't fit in memory";
     snprintf(name,sizeof(name),"/roms/%s/%s",machine,rom->name);
     int32_t h = STGIsAvailable() ? FSOpenMode(name,FSMODE_READ) : -1;

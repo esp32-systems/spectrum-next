@@ -15,7 +15,7 @@
 #       and its sources below.
 #
 cmake_minimum_required(VERSION 3.13)
-project(runtime)
+project(runtime C)
 
 if (NOT CMAKE_BUILD_TYPE)                                                           # Optimised, unless asked otherwise
     set(CMAKE_BUILD_TYPE Release)                                                   # (-DCMAKE_BUILD_TYPE=Debug).

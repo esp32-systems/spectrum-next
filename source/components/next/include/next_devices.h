@@ -90,6 +90,7 @@ uint8_t NXKeyboardRead(uint8_t rows);                                           
 void NXKeyChanged(uint8_t usbCode,uint8_t modifiers,bool isDown);
 uint8_t NXExtendedKeys(int n);                                                      // NextREGs $B0 to $B2
 void NXKeysChanged(void);                                                           // Work them out again.
+void NXTypeFrame(void);                                                             // Once a frame : NXType()
 bool NXKeyIsDown(uint8_t usbCode);
 void NXKeymapWrite(uint8_t reg,uint8_t data);
 uint8_t NXJoystickRead(int n);                                                      // Port $1F (0) or $37 (1)

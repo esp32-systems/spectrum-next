@@ -286,6 +286,13 @@ def Dump(address,data):
 #
 #       The display, as rows of red, green and blue bytes, and saved as a PNG.
 #
+def TypeText(link,text):
+    text = text.replace("\\n","\n")
+    for at in range(0,len(text),200):
+        part = text[at:at + 200]
+        link.Command("TYPE",Hex(part.encode("latin-1")))
+        time.sleep(len(part) * 5 / FRAME_RATE + 0.2)
+
 def Picture(link):
     rows = []
     for y in range(720):
@@ -442,6 +449,7 @@ def Main():
   start <file>                  start a .nex, .sna or .snx that is on the storage
   nmi [drive]                   press the NMI button, or the Drive one
   key <keys> ...                press keys, one after another. Those joined with + go
+  type <text>                   type it ; \\n is ENTER
                                 together (ctrl+shift+a) ; scroll is the debugger's
   load <local> [address] [go]   put a file from the PC in memory (at 0 if no address), and
                                 start it there
@@ -515,6 +523,9 @@ def Run(link,words,args):
             data = open(os.path.join(source,name),"rb").read()
             storage.WriteAll("/roms/next/" + name,data,Progress(name,len(data)))
             print("/roms/next/{0} : {1} bytes".format(name,len(data)))
+    elif command == "type":
+        Need(words,1,999,"type <text>")
+        TypeText(link," ".join(words))
     elif command == "mkdir":
         Need(words,1,1,"mkdir <dir>")
         storage.MakeDirectory(words[0])

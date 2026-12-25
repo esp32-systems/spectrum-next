@@ -4,6 +4,14 @@ What has changed, newest first.
 
 ## 25th December 2026
 
+### GitHub builds it, and it is as the reference says
+
+- A Linux version, a Windows one, and a file for the board, on each push, and a release for each tag. `github.md`.
+- It is under the MIT licence, with the parts by others in `NOTICE`. `install.md` says how to put it on the board or run it on Windows.
+- ROMs are loaded into PSRAM, so the internal memory is left for the machine.
+- The Next takes its memory before the ROM is waited for, and the ROM is loaded into PSRAM, as the C128 found it had to.
+- Ctrl-F12 is turbo, and Ctrl-Escape a reset. `-type` and `control.py type` type text. The settings are in `next.cfg` ; the old `specnext.cfg` is still read.
+
 ### ROMs are files on the SD card
 
 - They aren't built in. Each is a file in `/roms/next/`, read when it starts (`components/roms`). It lists any that are missing, and waits. `../roms.md`.

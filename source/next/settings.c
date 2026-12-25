@@ -9,7 +9,7 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      The file is specnext.cfg, in the root directory : a line for each, its name and value. A line that
+//      The file is next.cfg : a line for each, its name and value. A line that
 //      isn't known, or a value that can't be, is ignored. It is written when the menu closes, if
 //      something was changed. The command line's options are used after it is read.
 //
@@ -23,7 +23,12 @@
 #include "sound_module.h"
 #include "storage_module.h"
 
-#define FILE_NAME       "/specnext.cfg"
+#ifdef RUNTIME
+#define FILE_NAME       "/next.cfg"
+#else
+#define FILE_NAME       "/next/next.cfg"                                            // The rest of the card is for other things.
+#endif
+#define OLD_NAME        "/specnext.cfg"                                             // What it was, until 25th December 2026
 #define FILE_SIZE       (1024)                                                      // The most that is read
 #define USUAL_CARD      "next.img"
 #define USUAL_VOLUME    (70)
@@ -84,6 +89,7 @@ static void _UseLine(char *line,char cards[2][FS_MAXFILENAMESIZE+1]) {
 void SETLoad(char *wanted[2]) {
     char data[FILE_SIZE+1],cards[2][FS_MAXFILENAMESIZE+1] = { USUAL_CARD,"" };
     int32_t h = STGIsAvailable() ? FSOpenMode(FILE_NAME,FSMODE_READ) : -1;
+    if (h < 0 && STGIsAvailable()) h = FSOpenMode(OLD_NAME,FSMODE_READ);
     if (h >= 0) {
         int32_t size = FSRead(h,data,FILE_SIZE);
         FSClose(h);
@@ -106,6 +112,9 @@ bool SETSave(void) {
     int size = 0;
     for (int i = 0;i < SETTINGS;i++) size += snprintf(data + size,sizeof(data) - size,"%s %d\n",settings[i].name,settings[i].get());
     for (int n = 0;n < 2;n++) size += snprintf(data + size,sizeof(data) - size,"card%d %s\n",n + 1,NXCardName(n));
+    #ifndef RUNTIME
+    if (STGIsAvailable()) FSCreateDirectory("/next");
+    #endif
     int32_t h = STGIsAvailable() ? FSOpenMode(FILE_NAME,FSMODE_WRITE | FSMODE_CREATE) : -1;
     if (h < 0) return false;
     bool ok = FSWrite(h,data,size) == size;

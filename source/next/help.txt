@@ -2,6 +2,8 @@
   -frames <n>      run for n frames, then close
   -rom <file>      load ROMs from the storage, and be the machine they are for
   -load <file>     load a .nex, .sna or .snx from the storage, and start it
+  -type <text>     type this, once NextZXOS has started ; \n is ENTER
+  -dump <file>     save memory from $C000 up, when it closes
   -sd <file>       the SD card : an image file in the storage (default next.img)
   -sd2 <file>      a second card
   -sound <file>    save the sound, as a WAV file on the PC

@@ -101,6 +101,8 @@ SPECTRUM "/games/classic48/darkstar.z80"        a snapshot
 | F8 | The CPU's speed |
 | F9, F10 | The NMI and Drive buttons |
 | Print Screen or F12 | The menu |
+| Ctrl-F12 | Turbo, as fast as it will go, on or off |
+| Ctrl-Escape | Restart, as the soft reset |
 | Scroll Lock | The debugger |
 
 ### The menu
@@ -122,7 +124,7 @@ The Next stops while it is open. The cursor keys move and change, Return chooses
 | Network | Its address, or what is wrong. It is only used for the clock |
 | Time zone | For the clock, which the board sets from the network |
 
-The settings are kept in `specnext.cfg`, beside the images.
+The settings are kept in `/next/next.cfg` on the card, or `next.cfg` on the PC.
 
 ### Joysticks and the mouse
 

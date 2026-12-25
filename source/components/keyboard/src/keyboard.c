@@ -52,8 +52,8 @@ static uint32_t repeatTime;                                                     
  */
 static uint8_t _KBDCharacter(uint8_t usbCode,bool shift) {
     if (usbCode == KEY_102ND) usbCode = KEY_BACKSLASH;                              // ISO keyboards' extra key, as \ |
-    if (usbCode < KEY_A || usbCode > KEY_SLASH) return 0;
-    return (uint8_t)(shift ? shifted : unshifted)[usbCode - KEY_A];
+    const unsigned int n = (unsigned int)usbCode - KEY_A;                           // (Very large, if it is before A.)
+    return (n < sizeof(unshifted) - 1) ? (uint8_t)(shift ? shifted : unshifted)[n] : 0;
 }
 
 /**
@@ -112,7 +112,7 @@ static void _KBDProcessReport(USBREPORT *r) {
     }
     if (!usbDown[repeatKey]) repeatKey = 0;                                         // Released, stop repeating.
     for (int pass = 0;pass < 2 && keyHandler != NULL;pass++) {                      // Modifiers first, so they are right for
-        for (int code = pass ? 0 : KEY_LEFTCTRL;code < (pass ? KEY_LEFTCTRL : 256);code++) {    // the others.
+        for (int code = pass ? 0 : KEY_LEFTCTRL;code < (pass ? KEY_LEFTCTRL : 256);code++) { // the others.
             if (usbDown[code] != wasDown[code]) keyHandler(code,modifiers,usbDown[code]);
         }
     }

@@ -4,7 +4,7 @@ Started 23rd December 2026, so that another model (or person) can carry on. It s
 
 Keep it up to date : at the end of each phase, and when you finish a piece of work, change "Where it is now" and "What is left". What has changed goes in `changes.md`.
 
-**The Commodore 128 (`/aux/systems/commodore-128`) is the reference design** for all of these emulators. `/aux/systems/reference.md` says what that is : layout, build, modules, comments, documents, and how the work is done. Follow it. What is outstanding is in `../todo.md`.
+**The Commodore 128 (`/aux/systems/commodore-128`) is the reference design** for all of these emulators. `/aux/systems/common/reference.md` says what that is : layout, build, modules, comments, documents, and how the work is done. Follow it. What is outstanding is in `../todo.md`.
 
 ## What it is
 
@@ -53,7 +53,7 @@ Not checked :
 
 The same as `aquarius-plus`'s :
 
-- Commit at the end of each stage, and push it : that is routine (the owner, 25th December 2026). There is no remote yet, so until there is, only commit.
+- Commit at the end of each stage, and push it : that is routine (the owner, 25th December 2026). It is https://github.com/esp32-systems/spec-next, which is private. GitHub builds each push, and makes the releases : `github.md`, which says what to check first.
 - **Any code in `/aux/claude` and `/aux/systems` can be used**, whatever its licence. Keep its notices, and list it in `sources.md`. **Never copy code from MAME**, not even `old/samcoupe-mame`. MAME and the FPGA source are read for facts, also listed there.
 - Go from one phase to the next without stopping, and without asking.
 - **Where sources disagree, the FPGA source wins.** MAME is a comparison.

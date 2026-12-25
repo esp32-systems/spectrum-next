@@ -67,14 +67,14 @@ static bool changed = true;                                                     
 static uint8_t held[8];                                                             // The rows, 1 for down
 static uint16_t extras;                                                             // $B0 and $B1
 
-static bool (*keyFilter)(uint8_t usbCode) = NULL;                                   // The menu's
-void NXSetKeyFilter(bool (*filter)(uint8_t usbCode)) { keyFilter = filter; }
+static bool (*keyFilter)(uint8_t usbCode,uint8_t modifiers) = NULL;                 // The application's
+void NXSetKeyFilter(bool (*filter)(uint8_t usbCode,uint8_t modifiers)) { keyFilter = filter; }
 
 /**
  * @brief      A key has gone down or up.
  */
 void NXKeyChanged(uint8_t usbCode,uint8_t modifiers,bool isDown) {
-    if (isDown && keyFilter != NULL && keyFilter(usbCode)) return;
+    if (isDown && keyFilter != NULL && keyFilter(usbCode,modifiers)) return;
     down[usbCode] = isDown;NXKeysChanged();
 }
 
@@ -140,4 +140,52 @@ uint8_t NXKeyboardRead(uint8_t rows) {
 uint8_t NXExtendedKeys(int n) {
     if (__atomic_load_n(&changed,__ATOMIC_ACQUIRE)) _FindHeld();
     return (n == 0) ? extras : (n == 1) ? extras >> 8 : NXJoystickMore();
+}
+
+// *******************************************************************************************
+//
+//                                       Typing by itself
+//
+// *******************************************************************************************
+
+#define TYPE_SIZE       (1024)                                                      // The most that can be waiting
+#define TYPE_DOWN       (4)                                                         // Frames a key is held for,
+#define TYPE_FRAMES     (8)                                                         // of these for each
+
+static char typing[TYPE_SIZE];
+static int typeStart = 0,typeLength = 0,typeFrame = 0;
+
+/**
+ * @brief      Hold down, or let go of, the keys for a character. Symbols are SYMBOL SHIFT and a key, as on a Next.
+ */
+static void _TypeKey(char c,bool isDown) {
+    static const char symbols[] = "!@#$%&'()_<>;\"^-+=:?/*,.",keys[] = "1234567890rtophjklzcvbnm";
+    const char *symbol = strchr(symbols,c);
+    if (c == '\0') return;
+    if (symbol != NULL) { down[0xE0] = isDown;c = keys[symbol - symbols]; }
+    if (c >= 'A' && c <= 'Z') { down[0xE1] = isDown;c += 32; }
+    if (c >= 'a' && c <= 'z') down[0x04 + c - 'a'] = isDown;
+    if (c >= '1' && c <= '9') down[0x1E + c - '1'] = isDown;
+    if (c == '0') down[0x27] = isDown;
+    if (c == '\n') down[0x28] = isDown;
+    if (c == ' ') down[0x2C] = isDown;
+    NXKeysChanged();
+}
+
+/**
+ * @brief      Type some text, after any that is waiting. What there is no room for is lost.
+ */
+void NXType(const char *text) {
+    if (typeStart == typeLength) typeStart = typeLength = 0;
+    while (*text != '\0' && typeLength < TYPE_SIZE) typing[typeLength++] = *text++;
+}
+
+/**
+ * @brief      Once a frame : the next step of it.
+ */
+void NXTypeFrame(void) {
+    if (typeStart == typeLength) return;
+    if (typeFrame == 0) _TypeKey(typing[typeStart],true);
+    if (typeFrame == TYPE_DOWN) _TypeKey(typing[typeStart],false);
+    if (++typeFrame == TYPE_FRAMES) { typeFrame = 0;typeStart++; }
 }
