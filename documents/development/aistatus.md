@@ -53,7 +53,7 @@ Not checked :
 
 The same as `aquarius-plus`'s :
 
-- Commit at the end of each stage, and push it : that is routine (the owner, 25th December 2026). It is https://github.com/esp32-systems/spectrum-next, which is private. GitHub builds each push, and makes the releases : `github.md`, which says what to check first.
+- Commit at the end of each stage, and push it : that is routine (the owner, 25th December 2026). It is https://github.com/esp32-systems/spectrum-next, which is public. GitHub builds each push, and makes the releases : `github.md`, which says what to check first.
 - **Any code in `/aux/claude` and `/aux/systems` can be used**, whatever its licence. Keep its notices, and list it in `sources.md`. **Never copy code from MAME**, not even `old/samcoupe-mame`. MAME and the FPGA source are read for facts, also listed there.
 - Go from one phase to the next without stopping, and without asking.
 - **Where sources disagree, the FPGA source wins.** MAME is a comparison.

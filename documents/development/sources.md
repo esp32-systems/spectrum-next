@@ -40,7 +40,7 @@ It isn't in the repository now, but was built in until 25th December 2026, and w
 
 ## Code from elsewhere
 
-Everything else is the owner's, from `aquarius-plus` at commit `9ab5096`, except :
+Everything else is the owner's, from `aquarius-plus` at commit `c45ee14`, except :
 
 | | |
 | --- | --- |
