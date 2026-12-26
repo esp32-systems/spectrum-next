@@ -19,4 +19,6 @@ Programs from outside that were tried, and what was seen. Collected on 25th Dece
 | Dark Star | | Holds its speed, 3.5MHz, with every frame shown (`limits.md`) |
 | Sanxion | | Holds its speed, 3.5MHz, with every frame shown (`limits.md`) |
 | NextZXOS | | Starts from a card image, on the PC and the board |
-| CP/M | | Works from NextZXOS, on the PC. Not tried on the board |
+| CP/M | | Works from NextZXOS, on the PC and the board (`DIR` and `TYPE`, 26th December 2026) |
+| Tapes | `source/tests/tape/tape.py` | 9 of 9 on the PC. On the board, a tape's BASIC program loads and runs in 48K BASIC |
+| WiFi | `source/tests/wifi/wifi.py` | 28 of 28, on the PC and on the board, over its Ethernet |
