@@ -48,6 +48,7 @@ build/next -storage mycard
 | --- | --- |
 | `-storage <dir>` | Where its files are : the current directory if not given |
 | `-sd <file>`, `-sd2 <file>` | The card images. The first is `next.img` if not given |
+| `-tape <file>` | Put a `.tzx` or `.tap` in the tape socket |
 | `-load <file>` | Start a `.nex`, `.sna` or `.snx`, without NextZXOS |
 | `-rom <file>` | Load ROMs, and be the machine they are for : 16K a 48K, 32K a 128K, 64K a +3 |
 | `-speed <n>` | Run at n times the speed, 1 to 16 ; 0 is flat out |
@@ -82,6 +83,13 @@ LOAD "game.bas"                                 a BASIC one
 SPECTRUM "/games/classic48/darkstar.z80"        a snapshot
 .tapein /games/classic48/game.tap               a tape : then LOAD "t:" and LOAD ""
 ```
+
+### Tapes
+
+`.tzx` and `.tap` files can also go in the tape socket, from the board's own SD card : "Tape" in the menu, `-tape`, or `control.py tape`. Then load it as on a Spectrum, with `LOAD ""` in 48K BASIC. Programs with their own fast loaders work, which `.tapein` can't do.
+
+- The tape moves only while a program listens to it, so there is no PLAY or STOP. "Rewind it" shows how far it has got.
+- The Next runs flat out as it loads. "Tapes load" in the menu makes it as slow as a real one.
 
 ### Keys
 

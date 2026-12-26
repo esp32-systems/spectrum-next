@@ -14,7 +14,7 @@
 #include <stdbool.h>
 
 #define MEN_COLUMNS     (46)
-#define MEN_ROWS        (24)
+#define MEN_ROWS        (27)
 
 //      menu.c
 void MENOpen(void);

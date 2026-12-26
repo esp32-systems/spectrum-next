@@ -278,7 +278,7 @@ void KEEPINRAM(NXRunFrame)(bool draw) {
     }
     nx.now -= lines * lineTicks;
     if (nx.pulseEnd != 0) nx.pulseEnd = (nx.pulseEnd > lines * lineTicks) ? nx.pulseEnd - lines * lineTicks : 1;
-    NXSoundEndFrame(lines * lineTicks);
+    NXSoundEndFrame(lines * lineTicks);NXTapeEndFrame(lines * lineTicks);
     NXCopperEndFrame(lines * lineTicks);NXDMAEndFrame(lines * lineTicks);NXCTCEndFrame(lines * lineTicks);
     NXEndFrame();NXCardEndFrame();NXJoystickEndFrame();
     nx.frameCount++;

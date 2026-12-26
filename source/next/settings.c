@@ -49,6 +49,9 @@ static void _SetRight(int n) { NXSetJoystick(1,n); }
 static int _GetNetwork(void) { return NETIsOn(); }
 static void _SetNetwork(int n) { NETSetOn(n != 0); }
 
+static int _GetTape(void) { return NXTapeIsFast(); }
+static void _SetTape(int n) { NXTapeSetFast(n != 0); }
+
 static const struct {
     const char *name;
     int low,high;                                                                   // What it can be
@@ -62,6 +65,7 @@ static const struct {
     { "left",0,NX_JOYSTICK_TYPES - 1,_GetLeft,_SetLeft },                           // The program's, or NextREG $05's types + 1
     { "right",0,NX_JOYSTICK_TYPES - 1,_GetRight,_SetRight },
     { "mouse",1,NX_MOUSE_SPEEDS,NXGetMouseDivisor,NXSetMouseDivisor },              // Its movement is divided by this
+    { "tapefast",0,1,_GetTape,_SetTape },                                           // The Next is flat out as it loads
     { "network",0,1,_GetNetwork,_SetNetwork },                                      // On
     { "zone",0,NET_ZONES - 1,NETGetZone,NETSetZone }                                // Its number, in clock.c
 };
@@ -76,6 +80,7 @@ static void _UseLine(char *line,char cards[2][FS_MAXFILENAMESIZE+1]) {
     if (value == NULL) return;
     *value++ = '\0';
     for (int n = 0;n < 2;n++) if (strcmp(line,n ? "card2" : "card1") == 0) snprintf(cards[n],FS_MAXFILENAMESIZE + 1,"%s",value);
+    if (strcmp(line,"tape") == 0) NXInsertTape(value);
     const int number = atoi(value);
     for (int i = 0;i < SETTINGS;i++)
         if (strcmp(line,settings[i].name) == 0 && number >= settings[i].low && number <= settings[i].high) settings[i].set(number);
@@ -112,6 +117,7 @@ bool SETSave(void) {
     int size = 0;
     for (int i = 0;i < SETTINGS;i++) size += snprintf(data + size,sizeof(data) - size,"%s %d\n",settings[i].name,settings[i].get());
     for (int n = 0;n < 2;n++) size += snprintf(data + size,sizeof(data) - size,"card%d %s\n",n + 1,NXCardName(n));
+    if (NXTapeName()[0] != '\0') size += snprintf(data + size,sizeof(data) - size,"tape %s\n",NXTapeName());
     #ifndef RUNTIME
     if (STGIsAvailable()) FSCreateDirectory("/next");
     #endif

@@ -42,7 +42,7 @@ static int speed = -1;                                                          
 static uint32_t framesWanted = 0;                                                   // -frames, 0 for no limit
 static const char *pictureFile = NULL;                                              // -screenshot
 static const char *testFile = NULL;                                                 // -test
-static char *romFile = NULL,*loadFile = NULL;                                       // -rom, -load
+static char *romFile = NULL,*loadFile = NULL,*tapeFile = NULL;                        // -rom, -load, -tape
 static char *cardFile[2] = { NULL,NULL };                                           // -sd, -sd2
 static FILE *soundFile = NULL;                                                      // -sound
 static const char *dumpFile = NULL,*typeText = NULL;                                // -dump, -type
@@ -62,6 +62,7 @@ static void _Options(void) {
         if (strcmp(option,"-test") == 0) testFile = value;
         if (strcmp(option,"-rom") == 0) romFile = value;
         if (strcmp(option,"-load") == 0) loadFile = value;
+        if (strcmp(option,"-tape") == 0) tapeFile = value;
         if (strcmp(option,"-dump") == 0) dumpFile = value;
         if (strcmp(option,"-type") == 0) typeText = value;
         if (strcmp(option,"-sound") == 0) soundFile = fopen(value,"wb");
@@ -170,6 +171,7 @@ int MAINPROGRAM(void) {
     if (romFile != NULL && !NXLoadROM(romFile,true)) { LOG("Can't load %s",romFile);return 1; }
     if (loadFile != NULL && !NXLoadProgram(loadFile)) { LOG("Can't load %s",loadFile);return 1; }
     if (testFile != NULL && !_StartTest()) { LOG("Can't run %s",testFile);return 1; }
+    if (tapeFile != NULL && !NXInsertTape(tapeFile)) LOG("%s isn't a tape",tapeFile);
     int rate = 0;
     if (soundFile != NULL) { rate = NXSoundCapture(_SaveSample);_SoundHeader(rate); }
     LOG("Spectrum Next started");

@@ -71,7 +71,8 @@ It follows core 3.02.05, the newest source found. The distribution of November 2
 - The Raspberry Pi accelerator, and what uses it.
 - The expansion bus, and anything plugged into it.
 - The FPGA's flash memory, XADC and DNA registers.
-- WiFi, and tapes in the tape socket. NextZXOS's `.tapein` plays `.tap` files from the card.
+- WiFi.
+- Saving to the tape socket. (NextZXOS's `.tapeout` makes a `.tap` file on the card.) In a `.tzx`, calls, jumps and choices aren't followed, and compressed `$18` blocks can't be read.
 - CTC channels 4 to 7. A real one hasn't got them either, at this version.
 
 ## Differences

@@ -351,6 +351,19 @@ static void _LoadProgram(void) {
     if (NXLoadProgram(name)) _Reply("OK"); else _Error("load",0);
 }
 
+//
+//      TAPE ["-" or a name] : replies with where it is, in %, and what is in.
+//
+static void _Tape(void) {
+    static char name[FS_MAXFILENAMESIZE + 1];
+    const bool out = argumentCount > 1 && strcmp(arguments[1],"-") == 0;
+    if (argumentCount > 1 && !out && !_Name(1,name)) { _Error("arguments",0);return; }
+    if (argumentCount > 1 && !NXInsertTape(out ? NULL : name)) { _Error("no such tape",0);return; }
+    char at[16];
+    snprintf(at,sizeof(at),"OK %X ",NXTapePercent());
+    _Reply(at);_AddHex((const uint8_t *)NXTapeName(),strlen(NXTapeName()));
+}
+
 static void _NMI(void) {
     uint32_t drive = 0;
     _Number(1,&drive);
@@ -546,6 +559,7 @@ static void _Execute(void) {
     else if (strcmp(word,"PAGE") == 0) _Page();
     else if (strcmp(word,"LOAD") == 0) _LoadProgram();
     else if (strcmp(word,"NMI") == 0) _NMI();
+    else if (strcmp(word,"TAPE") == 0) _Tape();
     else if (strcmp(word,"RESET") == 0) _Reset();
     else if (strcmp(word,"PAUSE") == 0) { NXPause(true);NXDrawNextFrame();_Reply("OK"); }
     else if (strcmp(word,"RESUME") == 0) { NXPause(false);_Reply("OK"); }

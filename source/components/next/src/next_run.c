@@ -85,18 +85,23 @@ const NXSTATISTICS *NXGetStatistics(void) { return &statistics; }
 bool KEEPINRAM(NXUpdate)(void) {
     static uint64_t lastDrawn = 0;
     if (paused && framesLeft == 0) return false;
+    static bool wasLoading = false;
+    const bool isLoading = NXTapeIsFast() && NXTapeIsLoading();                     // Then it is flat out
+    if (wasLoading && !isLoading) _StartAgain();
+    wasLoading = isLoading;
+    const int times = isLoading ? 0 : speed;
     const int frameTicks = NXFrameTicks();                                          // (It can change : 50 or 60Hz.)
     const uint64_t frameTime = frameTicks / NX_CLOCK_MHZ;
     uint64_t now = COMClockMicroseconds();
     bool draw = true;
-    if (speed != 0) {
-        uint64_t due = startTime + ticksSince / (NX_CLOCK_MHZ * speed);
+    if (times != 0) {
+        uint64_t due = startTime + ticksSince / (NX_CLOCK_MHZ * times);
         if (now < due) return false;
         if (now - due > frameTime * 10) { _StartAgain();due = now; }                // Far too late : start again from here.
         draw = now - due < frameTime;                                               // A frame late : don't draw this one, but
         if (now - lastDrawn >= LATE_US) draw = true;                                // always show some.
     }
-    if (speed != 1) draw = now - lastDrawn >= SEEN_US;
+    if (times != 1) draw = now - lastDrawn >= SEEN_US;
     if (!NXVideoReady()) draw = false;                                              // The machine never waits for the picture
     if (drawNext) { drawNext = false;draw = true; }
     #ifdef CPU_DEBUGGER
@@ -107,7 +112,7 @@ bool KEEPINRAM(NXUpdate)(void) {
     wasShowing = showing;
     #endif
     if (draw) {                                                                     // At other speeds count from when it was due,
-        bool onTime = (speed != 1 && now - lastDrawn < SEEN_US * 2);                // or long frames are shown too seldom.
+        bool onTime = (times != 1 && now - lastDrawn < SEEN_US * 2);                // or long frames are shown too seldom.
         lastDrawn = onTime ? lastDrawn + SEEN_US : now;
         statistics.drawn++;
     }

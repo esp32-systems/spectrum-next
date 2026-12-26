@@ -109,6 +109,8 @@ void NXPagingRegister(uint8_t data);                                            
 //      divMMC, Multiface and NMI (next_nmi.c)
 //
 extern uint8_t nxTraps[];
+int NXTapeRead(uint8_t rows);                                                       // Port $FE is read (next_tape.c)
+void NXTapeEndFrame(int ticks);
 uint8_t NXTrapFetch(uint16_t address);                                              // Fetch an opcode that might be one
 void NXTrapsChanged(void);
 void NXReturnedFromNMI(void);                                                       // RETN

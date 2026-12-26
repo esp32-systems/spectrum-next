@@ -447,6 +447,7 @@ def Main():
   slots                         the page in each 8K of the Z80's memory
   page <page> [offset] [count]  show one of the 8K pages, wherever it is
   start <file>                  start a .nex, .sna or .snx that is on the storage
+  tape [file | -]               the tape and where it is, or put one in (.tzx, .tap ; - for none)
   nmi [drive]                   press the NMI button, or the Drive one
   key <keys> ...                press keys, one after another. Those joined with + go
   type <text>                   type it ; \\n is ENTER
@@ -611,6 +612,10 @@ def Run(link,words,args):
         for keys in words:
             PressKeys(link,keys,0.08)
             time.sleep(0.04)
+    elif command == "tape":
+        Need(words,0,1,"tape [file | -]")
+        answer = link.Command("TAPE",*[w if w == "-" else Name(w) for w in words]).split()
+        print(bytes.fromhex(answer[1]).decode("latin-1") + " : at " + str(int(answer[0],16)) + "%" if len(answer) > 1 else "No tape")
     elif command == "load":
         go = len(words) > 1 and words[-1] == "go"
         if go:

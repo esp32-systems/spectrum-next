@@ -49,6 +49,17 @@ const char *NXCardName(int n);                                                  
 bool NXLoadROM(char *fileName,bool machine);                                        // machine : be what they are for, and start
 
 //
+//      A tape in the socket (next_tape.c). It moves while a program listens to it.
+//
+bool NXInsertTape(const char *name);                                                // .tzx or .tap, or NULL for none
+const char *NXTapeName(void);                                                       // "" for none
+void NXTapeRewind(void);
+int NXTapePercent(void);                                                            // Where it is
+bool NXTapeIsLoading(void);
+bool NXTapeIsFast(void);                                                            // The Next runs flat out as it loads
+void NXTapeSetFast(bool on);
+
+//
 //      Test programs. They can print a character, and end with an exit code, by ports the Next doesn't
 //      have. (Interrupts are off when one starts.)
 //

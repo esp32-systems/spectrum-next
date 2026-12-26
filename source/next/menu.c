@@ -72,7 +72,7 @@ typedef struct {
     bool isDirectory;
 } ENTRY;
 
-enum { PROGRAM = 2 };                                                               // What a list is for : card 0 or 1, or this
+enum { PROGRAM = 2,TAPE };                                                          // What a list is for : card 0 or 1, or these
 
 static bool open = false;
 static bool changed = false;                                                        // It needs drawing.
@@ -191,6 +191,16 @@ static void _Browse(int what);
 static void _BrowseCard1(void) { _Browse(0); }
 static void _BrowseCard2(void) { _Browse(1); }
 static void _BrowseProgram(void) { _Browse(PROGRAM); }
+static void _BrowseTape(void) { _Browse(TAPE); }
+
+static void _Tape(char *buffer,int size) {
+    const char *name = NXTapeName(),*slash = strrchr(name,'/');
+    snprintf(buffer,size,"%s",name[0] == '\0' ? "None" : slash == NULL ? name : slash + 1);
+}
+static void _TapeAt(char *buffer,int size) { snprintf(buffer,size,"%d%%",NXTapePercent()); }
+static void _Rewind(void) { NXTapeRewind(); }
+static void _TapeSpeed(char *buffer,int size) { snprintf(buffer,size,"%s",NXTapeIsFast() ? "Flat out" : "As a real one"); }
+static void _ChangeTapeSpeed(int direction) { NXTapeSetFast(!NXTapeIsFast()); }
 
 static const ITEM items[] = {
     { "Reset",NULL,NULL,_HardReset },
@@ -201,6 +211,9 @@ static const ITEM items[] = {
     { "Load a program",NULL,NULL,_BrowseProgram },
     { "SD card 1",_Card1,NULL,_BrowseCard1 },
     { "SD card 2",_Card2,NULL,_BrowseCard2 },
+    { "Tape",_Tape,NULL,_BrowseTape },
+    { "Rewind it",_TapeAt,NULL,_Rewind },
+    { "Tapes load",_TapeSpeed,_ChangeTapeSpeed,NULL },
     { NULL,NULL,NULL,NULL },
     { "Speed",_Speed,_ChangeSpeed,NULL },
     { "Frames",_Rate,_ChangeRate,NULL },
@@ -234,10 +247,10 @@ static int _Compare(const void *a,const void *b) {
 }
 
 static bool _IsWanted(const char *name) {
-    static const char *types[2][4] = { { ".img",".mmc",NULL },{ ".nex",".sna",".snx",NULL } };
+    static const char *types[3][4] = { { ".img",".mmc",NULL },{ ".nex",".sna",".snx",NULL },{ ".tzx",".tap",NULL } };
     const char *type = strrchr(name,'.');
     if (type == NULL) return false;
-    for (const char **t = types[browsingFor == PROGRAM ? 1 : 0];*t != NULL;t++) if (strcasecmp(type,*t) == 0) return true;
+    for (const char **t = types[browsingFor < PROGRAM ? 0 : browsingFor - PROGRAM + 1];*t != NULL;t++) if (strcasecmp(type,*t) == 0) return true;
     return false;
 }
 
@@ -294,6 +307,11 @@ static void _ChooseEntry(void) {
         return;
     }
     const bool none = strcmp(e->name,"(none)") == 0;
+    if (browsingFor == TAPE) {
+        if (!NXInsertTape(none ? NULL : name)) { _Say("It isn't a tape");return; }
+        settingsChanged = true;browsing = false;
+        return;
+    }
     if (!NXInsertCard(browsingFor,none ? NULL : name)) { _Say("It can't be opened");return; }
     settingsChanged = true;browsing = false;
     if (browsingFor == 0) _HardReset();

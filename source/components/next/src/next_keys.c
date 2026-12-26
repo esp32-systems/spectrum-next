@@ -131,7 +131,8 @@ uint8_t NXKeyboardRead(uint8_t rows) {
     uint8_t keys = 0;
     if (__atomic_load_n(&changed,__ATOMIC_ACQUIRE)) _FindHeld();
     for (int i = 0;i < 8;i++) if ((rows & (1 << i)) == 0) keys |= held[i];
-    return 0xA0 | (~keys & 0x1F) | ((nx.portFE & 0x10) << 2);                       // Bit 6 is EAR, which hears the speaker
+    const int tape = NXTapeRead(rows);                                              // Bit 6 is EAR : a tape, or it hears the speaker
+    return 0xA0 | (~keys & 0x1F) | ((tape >= 0) ? tape << 6 : (nx.portFE & 0x10) << 2);
 }
 
 /**

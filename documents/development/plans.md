@@ -322,7 +322,8 @@ Some of these need a person, or something that isn't here. What goes wrong is pu
 ### Later, if wanted
 
 - [ ] The ESP WiFi module, by its AT commands on the UART, over the board's Ethernet (`aquarius-plus`'s `network`).
-- [ ] Tapes : `.tap` and `.tzx`. More snapshot types.
+- [x] Tapes : `.tap` and `.tzx`.
+- [ ] More snapshot types.
 - [ ] Core 3.03, when its source is published.
 
 ## Risks
