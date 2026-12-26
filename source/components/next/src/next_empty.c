@@ -13,6 +13,4 @@
 #include "next_devices.h"
 
 int NXButtons(void) { return 0; }
-void NXUARTWrite(int port,uint8_t data) { }
-uint8_t NXUARTRead(int port) { return (port == 0) ? 0x10 : 0; }
-void NXResetDevices(bool hard) { NXSpriteReset();NXCopperReset();NXDMAReset();NXCTCReset();NXSPIReset();NXI2CReset();NXSoundReset(); }
+void NXResetDevices(bool hard) { NXSpriteReset();NXCopperReset();NXDMAReset();NXCTCReset();NXSPIReset();NXI2CReset();NXSoundReset();NXUARTReset(hard); }

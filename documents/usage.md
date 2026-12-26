@@ -84,6 +84,10 @@ SPECTRUM "/games/classic48/darkstar.z80"        a snapshot
 .tapein /games/classic48/game.tap               a tape : then LOAD "t:" and LOAD ""
 ```
 
+### WiFi
+
+Programs that use the Next's WiFi use the board's Ethernet, or the PC's network, with nothing to set up. It answers as an ESP8266 does, joined to an access point called "Network". It has to be on in the menu ("Network").
+
 ### Tapes
 
 `.tzx` and `.tap` files can also go in the tape socket, from the board's own SD card : "Tape" in the menu, `-tape`, or `control.py tape`. Then load it as on a Spectrum, with `LOAD ""` in 48K BASIC. Programs with their own fast loaders work, which `.tapein` can't do.

@@ -274,11 +274,11 @@ void KEEPINRAM(NXRunFrame)(bool draw) {
     NXStartFrame(draw);
     for (int row = 0,start = 0;row < lines;row++,start += lineTicks) {
         _RunLine(row,start);
-        NXEndLine(row);
+        NXEndLine(row);NXUARTLine(nx.now);
     }
     nx.now -= lines * lineTicks;
     if (nx.pulseEnd != 0) nx.pulseEnd = (nx.pulseEnd > lines * lineTicks) ? nx.pulseEnd - lines * lineTicks : 1;
-    NXSoundEndFrame(lines * lineTicks);NXTapeEndFrame(lines * lineTicks);
+    NXSoundEndFrame(lines * lineTicks);NXTapeEndFrame(lines * lineTicks);NXUARTEndFrame(lines * lineTicks);
     NXCopperEndFrame(lines * lineTicks);NXDMAEndFrame(lines * lineTicks);NXCTCEndFrame(lines * lineTicks);
     NXEndFrame();NXCardEndFrame();NXJoystickEndFrame();
     nx.frameCount++;

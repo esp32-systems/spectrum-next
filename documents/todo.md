@@ -14,9 +14,10 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 - The list of ROMs, when one is missing from the SD card.
 - The edges beside the picture, which are now made black in `next_video.c`.
 - CP/M.
+- WiFi, with a program that uses it.
 - Tapes, `source/tests/tape`, and a game's own loader.
 - `CONFIG_SPIRAM_XIP_FROM_PSRAM`, which the C128 uses, isn't turned on here. Try it, and keep it only if it measures faster.
 
 ## Later, if wanted
 
-- WiFi, by the ESP's AT commands, over the board's Ethernet. Core 3.03.
+- WiFi's UDP and SSL. Core 3.03.

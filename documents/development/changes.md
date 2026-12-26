@@ -4,6 +4,7 @@ What has changed, newest first.
 
 ## 26th December 2026 : version 1.2
 
+- **WiFi.** The UART has an ESP8266 on it, which answers its AT commands, with up to five TCP connections over the Ethernet. `source/tests/wifi/wifi.py` tries it with a server of its own.
 - **Tapes in the tape socket**, `.tzx` and `.tap` : "Tape" in the menu, `-tape`, and `control.py tape`. The tape moves while a program listens to it, and the Next runs flat out meanwhile. `source/tests/tape/tape.py` loads a program from each kind of block.
 
 ## 26th December 2026 : version 1.1

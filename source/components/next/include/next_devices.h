@@ -115,6 +115,18 @@ uint8_t NXI2CRead(bool isData);
 void NXI2CReset(void);
 void NXUARTWrite(int port,uint8_t data);                                            // 0 to 3 : $133B to $163B
 uint8_t NXUARTRead(int port);
+void NXUARTReset(bool hard);
+void NXUARTLine(int now);                                                           // Each line
+void NXUARTEndFrame(int ticks);
+
+//
+//      The WiFi (next_wifi.c), which is at the other end of the first.
+//
+void NXWiFiReset(void);
+void NXWiFiGive(uint8_t byte);                                                      // Sent to it
+int NXWiFiTake(void);                                                               // The next that it has sent, or -1
+bool NXWiFiHasMore(void);
+void NXWiFiUpdate(void);                                                            // Each frame
 
 void NXResetDevices(bool hard);                                                     // All of the above
 
