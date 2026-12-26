@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 #
 #       The WiFi : its AT commands, sent through the UART's ports as a program would, with a server of its own on this
-#       computer. It starts build/next itself.
+#       computer. It starts build/next itself, or tries the board, which has to reach this computer.
 #
 #       python3 source/tests/wifi/wifi.py <a 48K ROM, such as Debian's /usr/share/spectrum-roms/opense.rom>
+#       python3 source/tests/wifi/wifi.py board <this computer's address on its network>
 #
 import os,shutil,socket,subprocess,sys,tempfile,threading,time
 
@@ -45,18 +46,20 @@ def Check(what,seen,wanted):
     ok = wanted(seen) if callable(wanted) else seen == wanted
     print(("ok      " if ok else "FAILED  ") + what + ("" if ok else " : " + repr(seen[:200])));failed += not ok
 
-if len(sys.argv) != 2: sys.exit("wifi.py <48K ROM>")
+BOARD = sys.argv[1:2] == ["board"] and len(sys.argv) == 3
+if not BOARD and len(sys.argv) != 2: sys.exit("wifi.py <48K ROM>, or board <address>")
+HOST = sys.argv[2] if BOARD else "127.0.0.1"
 failed = 0
-server = socket.create_server(("127.0.0.1",0))
+server = socket.create_server((HOST,0))
 threading.Thread(target = Serve,args = (server,),daemon = True).start()
-at = '"TCP","127.0.0.1",%d' % server.getsockname()[1]
+at = '"TCP","%s",%d' % (HOST,server.getsockname()[1])
 with tempfile.TemporaryDirectory() as d:
-    shutil.copy(sys.argv[1],d + "/48.rom")
-    program = subprocess.Popen([ROOT + "/build/next","-storage",d,"-headless","-rom","/48.rom","-control",str(PORT)],
+    if not BOARD: shutil.copy(sys.argv[1],d + "/48.rom")
+    program = None if BOARD else subprocess.Popen([ROOT + "/build/next","-storage",d,"-headless","-rom","/48.rom","-control",str(PORT)],
             env = dict(os.environ,SDL_VIDEODRIVER = "dummy",SDL_AUDIODRIVER = "dummy"),stdout = subprocess.DEVNULL,stderr = subprocess.DEVNULL)
     try:
-        time.sleep(3)
-        x = control.Link("tcp:localhost:%d" % PORT)
+        if not BOARD: time.sleep(3)
+        x = control.Link(control.DEFAULT_PORT if BOARD else "tcp:localhost:%d" % PORT)
         OK = b"\r\nOK\r\n"
         def Do(text,until = OK): Send(x,text + "\r\n");return Hear(x,until)
         Check("AT, with its echo",Do("AT"),b"AT\r\n" + OK)
@@ -88,8 +91,8 @@ with tempfile.TemporaryDirectory() as d:
         Check("closing one",Do("AT+CIPCLOSE=3"),b"3,CLOSED\r\n" + OK)
         Check("closing the rest",Do("AT+CIPCLOSE=5"),b"0,CLOSED\r\n" + OK)
         Check("one connection",Do("AT+CIPMUX=0"),OK)
-        Check("no such server",Do('AT+CIPSTART="TCP","127.0.0.1",1',b"CLOSED\r\n"),b"\r\nERROR\r\nCLOSED\r\n")
-        Check("no UDP",Do('AT+CIPSTART="UDP","127.0.0.1",1',b"ERROR\r\n"),b"\r\nERROR\r\n")
+        Check("no such server",Do('AT+CIPSTART="TCP","' + HOST + '",1',b"CLOSED\r\n"),b"\r\nERROR\r\nCLOSED\r\n")
+        Check("no UDP",Do('AT+CIPSTART="UDP","' + HOST + '",1',b"ERROR\r\n"),b"\r\nERROR\r\n")
         Check("straight through",Do("AT+CIPMODE=1"),OK)
         Do("AT+CIPSTART=" + at)
         Check("ready for anything",Do("AT+CIPSEND",b">"),OK + b"\r\n>")
@@ -98,5 +101,6 @@ with tempfile.TemporaryDirectory() as d:
         time.sleep(0.6);Send(x,"+++");time.sleep(0.8)
         Check("+++ ends it",Do("AT"),OK)
         Check("ended",Do("AT+CIPCLOSE"),b"CLOSED\r\n" + OK)
-    finally: program.terminate();program.wait()
+    finally:
+        if program is not None: program.terminate();program.wait()
 sys.exit(1 if failed else 0)
