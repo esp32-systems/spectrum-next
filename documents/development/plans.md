@@ -316,7 +316,6 @@ Some of these need a person, or something that isn't here. What goes wrong is pu
 - [ ] A real USB mouse on the board, with `show512` or a paint program. (The same.)
 - [ ] The developer guide's sample programs, compared with what the guide says they show. (Needs the assembler sjasmplus to be installed.)
 - [ ] Pentagon programs. (Needs some : there are none on the Next's card.)
-- [ ] TX-1696 on the board, from a card image with its large sound files. (It works on the PC. The board's image was made without them.)
 - [ ] CP/M on the board. (It works on the PC.)
 - [ ] **Done when** each has been tried, and works or is in `limits.md`.
 

@@ -13,15 +13,8 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 - The list of ROMs, when one is missing from the SD card.
 - The edges beside the picture, which are now made black in `next_video.c`.
-- TX-1696, from a card image with its large sound files.
 - CP/M.
 - `CONFIG_SPIRAM_XIP_FROM_PSRAM`, which the C128 uses, isn't turned on here. Try it, and keep it only if it measures faster.
-
-## For the owner
-
-- Listen to the sound, on the board and the PC : the beeper, the three AYs, and the DACs.
-- A real USB gamepad, or two, in a game on the board.
-- A real USB mouse on the board, with `show512` or a paint program.
 
 ## Later, if wanted
 
