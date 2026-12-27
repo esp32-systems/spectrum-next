@@ -156,11 +156,16 @@ A USB mouse is the Next's Kempston mouse.
 | F9 | The breakpoint, at the top of the code shown ; again, none |
 | F2 | Show the code at the PC again |
 | 0-9 A-F | Type the code's address ; with Shift or Ctrl, the memory's |
+| Up, Down | The memory, a screenful back or on |
 | F3 | Show a page of memory ; again, what the Z80 sees |
 | F4, F6 | The page before, and after |
 | Tab, held | The Next's screen |
 | F1 | Reset it |
 
-## control.py
+## Controlling it from the PC
 
-`source/scripts/control.py` controls it from the PC : files on the card, keys, memory, pictures. `-r` is the emulator on the PC, started with `-control` ; without it, the board. [control.md](control.md) has all of it.
+`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
+
+```
+control.py shot   save the display, as shot.png
+```

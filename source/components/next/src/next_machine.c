@@ -67,27 +67,18 @@ static void _DebugReset(void) { NXReset(false); }
 //      The debugger's lines : the slots, the paging ports, and where the picture has got to.
 //
 static void _DebugInfo(int line,char *buffer) {
-    int row,pixel;
-    buffer[0] = '\0';
+    const uint8_t *m = nx.mmu;
     switch (line) {
-        case 0:
-            for (int i = 0;i < 8;i++) buffer += sprintf(buffer,"%02X ",nx.mmu[i]);
-            break;
+        case 0:                                                                     // The pages, from $0000 and $8000
+            sprintf(buffer,"M0\t%02X %02X %02X %02X",m[0],m[1],m[2],m[3]);break;
         case 1:
-            sprintf(buffer,"7FFD %02X 1FFD %02X DFFD %02X",nx.port7FFD,nx.port1FFD,nx.portDFFD);
-            break;
-        case 2:
-            sprintf(buffer,"123B %02X E3 %02X %s%s%s",nx.port123B,nx.portE3,nx.automap ? "DIV " : "",
-                                                      nx.mfMapped ? "MF " : "",nx.config ? "CFG" : "");
-            break;
+            sprintf(buffer,"M4\t%02X %02X %02X %02X",m[4],m[5],m[6],m[7]);break;
+        case 2:                                                                     // Ports $7FFD and $1FFD
+            sprintf(buffer,"7F\t%02X",nx.port7FFD);break;
         case 3:
-            NXRasterPosition(&row,&pixel);
-            sprintf(buffer,"LINE %d,%d FRAME %u",row,pixel,(unsigned)nx.frameCount);
-            break;
-        case 4:
-            sprintf(buffer,"REG %02X %02X INT %X %X",nx.selected,NXRegisterRead(nx.selected),
-                                                     (unsigned)nx.requested,(unsigned)nx.serviced);
-            break;
+            sprintf(buffer,"1F\t%02X",nx.port1FFD);break;
+        default:
+            buffer[0] = '\0';break;
     }
 }
 #else
@@ -267,6 +258,9 @@ static void KEEPINRAM(_RunLine)(int row,int start) {
  * @param[in]  draw  false not to draw it
  */
 void KEEPINRAM(NXRunFrame)(bool draw) {
+    #ifdef CPU_DEBUGGER
+    DBGNewFrame();
+    #endif
     NXTypeFrame();
     nx.frame = &timings[nx.timing][nx.hz60];
     NXContentionChanged();
