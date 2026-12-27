@@ -17,7 +17,7 @@ sys.path.insert(0,os.path.join(SOURCE,"scripts"))
 import control
 
 PORT = 6656
-COLUMNS,ROWS = 46,24
+COLUMNS,ROWS = 46,27
 MENU,ENTER,ESCAPE,RIGHT,LEFT,DOWN,UP = 0x45,0x28,0x29,0x4F,0x50,0x51,0x52
 STORAGE = os.path.join(HERE,"build","menu")
 
