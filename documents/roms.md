@@ -8,7 +8,7 @@ The emulator needs one, the FPGA's boot ROM. It isn't in the repository, or buil
 
 - If any is missing, or is the wrong size, the display lists it. It starts by itself when they are all there.
 - Or fetch them on the PC (below), and send them to a board that is running, even one that is waiting for them : `python3 source/scripts/control.py roms`.
-- **On the PC** the "SD card" is the `-storage` directory, so it is `roms/spectrum-next/` in that. If they aren't there, `build/roms/spectrum-next/`, beside the program, is looked in. That is where `getroms.py` puts them.
+- **On the PC** the "SD card" is the `-storage` directory, so it is `spectrum-next/system/` in that. If they aren't there, `build/roms/spectrum-next/`, beside the program, is looked in. That is where `getroms.py` puts them.
 
 ## The boot ROM
 
