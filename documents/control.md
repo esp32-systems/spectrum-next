@@ -25,7 +25,7 @@ Numbers are in hex (`$` or `0x` may go before them, `#` for decimal), but counts
 | `mv <old> <new>` | rename a file |
 | `mkdir <dir>` | make a directory |
 | `image <local> [file]` | copy a card image, but not its empty parts (default /spectrum-next.img) |
-| `roms [local dir]` | put the ROMs in /roms/spectrum-next (from build/roms/spectrum-next) |
+| `roms [local dir]` | put the ROMs in /spectrum-next/system (from build/roms/spectrum-next) |
 
 ## Disks, tapes and cartridges
 

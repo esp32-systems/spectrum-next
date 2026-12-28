@@ -11,7 +11,7 @@ What is different from a real one is in `limits.md`.
 
 ## What you need
 
-- **The Next's boot ROM**, which isn't included : it goes in `/roms/spectrum-next/` on the SD card. `python3 source/scripts/getroms.py` gets it for the PC. See `roms.md`.
+- **The Next's boot ROM**, which isn't included : it goes in `/spectrum-next/system/` on the SD card. `python3 source/scripts/getroms.py` gets it for the PC. See `roms.md`.
 - For the PC : make, CMake, a C compiler, Python 3, and SDL3's development files.
 - For the board : PlatformIO. The first build downloads ESP-IDF, a few GB.
 - For `control.py` with the board : pyserial (`pip install pyserial`).

@@ -56,7 +56,7 @@ Espressif, who make the board's processor, have a web page called esptool-js tha
 
 ### Adding the ROMs
 
-Put the board's SD card in your PC. Create a folder on it called `roms`, and inside that a folder called `next`. Copy `bootrom.bin` into the `next` folder. Copy `next.img` onto the card too, but not into any folder. Then put the card back in the board and restart it.
+Put the board's SD card in your PC. Create a folder on it called `spectrum-next`, and inside that a folder called `system`. Copy `bootrom.bin` into the `system` folder. Copy `next.img` onto the card too, but not into any folder. Then put the card back in the board and restart it.
 
 If the boot ROM is missing, the screen tells you.
 
@@ -85,7 +85,7 @@ sudo usermod -aG dialout $USER
 There is nothing to install: the emulator runs from its own folder.
 
 1. Unpack the Windows download into a folder, such as `C:\next`. Keep `next.exe` and `SDL3.dll` together, as the program needs both.
-2. In that folder, create a folder called `roms`, and inside that a folder called `next`.
+2. In that folder, create a folder called `roms`, and inside that a folder called `spectrum-next`.
 3. Copy `bootrom.bin` into it, and copy `next.img` into the same folder as `next.exe`. You should now have:
 
    ```
