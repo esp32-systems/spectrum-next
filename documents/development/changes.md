@@ -2,7 +2,7 @@
 
 What has changed, newest first.
 
-## Not released yet
+## 28th December 2026 : version 1.4
 
 - **On the SD card, everything is in `/spectrum-next`** : the ROMs in `/spectrum-next/system`, which were in `/roms`. It was `/next` for the rest. Move yours, or it won't find them.
 
