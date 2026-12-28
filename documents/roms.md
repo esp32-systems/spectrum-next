@@ -43,7 +43,7 @@ The firmware loads the rest from the card image. They aren't in the repository. 
    python3 source/scripts/sdimage.py next.img copy cspect-next-1gb.img
    ```
 
-4. Put `next.img` in the main directory of the board's SD card, not in `roms`. On the PC, put it beside the program, or in the `-storage` directory.
+4. Put `next.img` in the `spectrum-next` directory of the board's SD card, beside `system`. On the PC, put it beside the program, or in the `-storage` directory.
 
 The first time it starts, the Next shows a test picture, and tries each display mode. Press ENTER to choose the one that is showing.
 

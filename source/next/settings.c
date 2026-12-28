@@ -30,7 +30,11 @@
 #endif
 #define OLD_NAME        "/specnext.cfg"                                             // What it was, until 25th December 2026
 #define FILE_SIZE       (1024)                                                      // The most that is read
+#ifdef RUNTIME
 #define USUAL_CARD      "next.img"
+#else
+#define USUAL_CARD      "spectrum-next/next.img"
+#endif
 #define USUAL_VOLUME    (70)
 
 static int volume = USUAL_VOLUME;

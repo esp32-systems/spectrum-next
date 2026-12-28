@@ -56,7 +56,7 @@ Espressif, who make the board's processor, have a web page called esptool-js tha
 
 ### Adding the ROMs
 
-Put the board's SD card in your PC. Create a folder on it called `spectrum-next`, and inside that a folder called `system`. Copy `bootrom.bin` into the `system` folder. Copy `next.img` onto the card too, but not into any folder. Then put the card back in the board and restart it.
+Put the board's SD card in your PC. Create a folder on it called `spectrum-next`, and inside that a folder called `system`. Copy `bootrom.bin` into the `system` folder. Copy `next.img` into the `spectrum-next` folder itself. Then put the card back in the board and restart it.
 
 If the boot ROM is missing, the screen tells you.
 
