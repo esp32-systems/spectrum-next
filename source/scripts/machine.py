@@ -19,7 +19,7 @@ from control import *
 
 NAME = "the Spectrum Next"
 GREETING = "SPECNEXTCONTROL"
-ROMS = "next"
+ROMS = "spectrum-next"
 HAS = "tape start try sound network profile regs load type menu"
 FRAME_RATE = 28000000 / (312 * 448 * 4)   # 50.08 frames a second, as a 48K
 REGISTERS = ["AF","BC","DE","HL","IX","IY","SP","PC","AF'","BC'","DE'","HL'","I","R","IM","IFF"]
@@ -33,7 +33,7 @@ MEMORIES = { "page":("PAGE {0}",None,"one of the 8K pages") }
 
 ALIASES.update({ "page":"peek page" }) # Old words for them
 
-@Command("image <local> [file]","copy a card image, but not its empty parts (default /next.img)","files",words = (1,2))
+@Command("image <local> [file]","copy a card image, but not its empty parts (default /spectrum-next.img)","files",words = (1,2))
 def ImageCommand(link,storage,words,args):
     name = words[1] if len(words) > 1 else "/next.img"
     storage.WriteImage(name,words[0])

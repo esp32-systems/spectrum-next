@@ -11,7 +11,7 @@ What is different from a real one is in `limits.md`.
 
 ## What you need
 
-- **The Next's boot ROM**, which isn't included : it goes in `/roms/next/` on the SD card. `python3 source/scripts/getroms.py` gets it for the PC. See `roms.md`.
+- **The Next's boot ROM**, which isn't included : it goes in `/roms/spectrum-next/` on the SD card. `python3 source/scripts/getroms.py` gets it for the PC. See `roms.md`.
 - For the PC : make, CMake, a C compiler, Python 3, and SDL3's development files.
 - For the board : PlatformIO. The first build downloads ESP-IDF, a few GB.
 - For `control.py` with the board : pyserial (`pip install pyserial`).
@@ -27,7 +27,7 @@ python3 source/scripts/sdimage.py next.img copy downloaded.img
 ```
 
 - On the PC, put it in `source/runtime/storage`, or anywhere with `-storage <directory>`.
-- On the board, copy it to the board's own SD card (FAT32), as `/next.img`, in a card reader. `control.py image next.img` sends it by the USB cable, at about 2MB a minute.
+- On the board, copy it to the board's own SD card (FAT32), as `/spectrum-next.img`, in a card reader. `control.py image next.img` sends it by the USB cable, at about 2MB a minute.
 
 `sdimage.py` also puts files in an image, and gets them out. The first start shows the Next's welcome and settings screens, as a new Next does.
 
@@ -136,7 +136,7 @@ The Next stops while it is open. The cursor keys move and change, Return chooses
 | Network | Its address, or what is wrong. It is only used for the clock |
 | Time zone | For the clock, which the board sets from the network |
 
-The settings are kept in `/next/next.cfg` on the card, or `next.cfg` on the PC.
+The settings are kept in `/spectrum-next/next.cfg` on the card, or `next.cfg` on the PC.
 
 ### Joysticks and the mouse
 

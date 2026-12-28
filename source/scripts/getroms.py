@@ -11,13 +11,13 @@
 #
 #       python3 getroms.py [directory]
 #
-#       The directory is build/roms/next if not given, where the PC's emulator looks as well as in
-#       /roms/next on its storage. "control.py roms" sends them from there to the SD card. Nothing is
+#       The directory is build/roms/spectrum-next if not given, where the PC's emulator looks as well as in
+#       /roms/spectrum-next on its storage. "control.py roms" sends them from there to the SD card. Nothing is
 #       written unless all are right. See documents/roms.md.
 #
 import hashlib,os,sys,urllib.request
 
-TARGET = os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/roms/next")
+TARGET = os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/roms/spectrum-next")
 SOURCE = "https://gitlab.com/SpectrumNext/ZX_Spectrum_Next_FPGA/-/raw/30205/cores/zxnext/src/rom/"
 ROMS = { "bootrom.bin":"33f04fd104eb428eff1afe18854e3fc232019a20948ce8efed01f04f1196d815" }  # SHA-256
 

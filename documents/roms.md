@@ -4,11 +4,11 @@ The emulator needs one, the FPGA's boot ROM. It isn't in the repository, or buil
 
 ## Where they go
 
-**`/roms/next/` on the SD card**, each as a file of its own, with the name it has below. Download them, make the two directories, and put them there. There is nothing to build or join.
+**`/roms/spectrum-next/` on the SD card**, each as a file of its own, with the name it has below. Download them, make the two directories, and put them there. There is nothing to build or join.
 
 - If any is missing, or is the wrong size, the display lists it. It starts by itself when they are all there.
 - Or fetch them on the PC (below), and send them to a board that is running, even one that is waiting for them : `python3 source/scripts/control.py roms`.
-- **On the PC** the "SD card" is the `-storage` directory, so it is `roms/next/` in that. If they aren't there, `build/roms/next/`, beside the program, is looked in. That is where `getroms.py` puts them.
+- **On the PC** the "SD card" is the `-storage` directory, so it is `roms/spectrum-next/` in that. If they aren't there, `build/roms/spectrum-next/`, beside the program, is looked in. That is where `getroms.py` puts them.
 
 ## The boot ROM
 
@@ -20,7 +20,7 @@ From the Next's FPGA project, branch `30205`. Download this, and put it in the d
 
 https://gitlab.com/SpectrumNext/ZX_Spectrum_Next_FPGA/-/raw/30205/cores/zxnext/src/rom/bootrom.bin
 
-Or this does it, to `build/roms/next`, and checks it :
+Or this does it, to `build/roms/spectrum-next`, and checks it :
 
 ```
 python3 source/scripts/getroms.py

@@ -157,7 +157,7 @@ int MAINPROGRAM(void) {
     NETInitialise();
     if (!NXInitialise()) return 1;                                                  // (Before the ROM, while there is room.)
     CTLSetWaiting(true);
-    if (!ROMLoad("next",rom,CTLUpdate)) return 1;
+    if (!ROMLoad("spectrum-next",rom,CTLUpdate)) return 1;
     CTLSetWaiting(false);
     NXSetBootROM(rom[0].data);NXReset(true);
     _Options();
