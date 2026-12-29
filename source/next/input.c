@@ -38,6 +38,7 @@ static bool _KeyPressed(uint8_t code,uint8_t modifiers) {
     if (!(ctrl && code == KEY_F12) && MENKey(code)) return true;
     if (MENIsOpen()) return true;                                                   // (Ctrl-F12 does nothing in it.)
     #ifdef CPU_DEBUGGER
+    DBGKeyPressed(code);
     if (DBGIsStopped()) return false;                                               // They are the debugger's.
     #endif
     if (ctrl && code == KEY_ESC) { resetWanted = true;return true; }
