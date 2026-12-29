@@ -12,7 +12,7 @@
 #       python3 getroms.py [directory]
 #
 #       The directory is build/roms/spectrum-next if not given, where the PC's emulator looks as well as in
-#       /spectrum-next/system on its storage. "control.py roms" sends them from there to the SD card. Nothing is
+#       /systems/roms/spectrum-next on its storage. "control.py roms" sends them from there to the SD card. Nothing is
 #       written unless all are right. See documents/roms.md.
 #
 import hashlib,os,sys,urllib.request

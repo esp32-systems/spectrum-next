@@ -11,7 +11,7 @@ What is different from a real one is in `limits.md`.
 
 ## What you need
 
-- **The Next's boot ROM**, which isn't included : it goes in `/spectrum-next/system/` on the SD card. `python3 source/scripts/getroms.py` gets it for the PC. See `roms.md`.
+- **The Next's boot ROM**, which isn't included : it goes in `/systems/roms/spectrum-next/` on the SD card. `python3 source/scripts/getroms.py` gets it for the PC. See `roms.md`.
 - For the PC : make, CMake, a C compiler, Python 3, and SDL3's development files.
 - For the board : PlatformIO. The first build downloads ESP-IDF, a few GB.
 - For `control.py` with the board : pyserial (`pip install pyserial`).
@@ -27,7 +27,7 @@ python3 source/scripts/sdimage.py next.img copy downloaded.img
 ```
 
 - On the PC, put it in `source/runtime/storage`, or anywhere with `-storage <directory>`.
-- On the board, copy it to the board's own SD card (FAT32), as `/spectrum-next/next.img`, in a card reader. `control.py image next.img` sends it by the USB cable, at about 2MB a minute.
+- On the board, copy it to the board's own SD card (FAT32), as `/systems/roms/spectrum-next/next.img`, in a card reader. `control.py image next.img` sends it by the USB cable, at about 2MB a minute.
 
 `sdimage.py` also puts files in an image, and gets them out. The first start shows the Next's welcome and settings screens, as a new Next does.
 
@@ -61,7 +61,7 @@ build/next -storage mycard
 
 ## Running it on the board
 
-1. Put a FAT32 SD card in the board, with `next.img` on it, in `spectrum-next`.
+1. Put a FAT32 SD card in the board, with `next.img` on it, in `/systems/roms/spectrum-next`.
 2. Plug in the monitor and the keyboard.
 3. Connect the board's USB-C socket to the PC, and :
 

@@ -33,9 +33,9 @@ MEMORIES = { "page":("PAGE {0}",None,"one of the 8K pages") }
 
 ALIASES.update({ "page":"peek page" }) # Old words for them
 
-@Command("image <local> [file]","copy a card image, but not its empty parts (default /spectrum-next/next.img)","files",words = (1,2))
+@Command("image <local> [file]","copy a card image, but not its empty parts (default /systems/roms/spectrum-next/next.img)","files",words = (1,2))
 def ImageCommand(link,storage,words,args):
-    name = words[1] if len(words) > 1 else "/spectrum-next/next.img"
+    name = words[1] if len(words) > 1 else "/systems/roms/spectrum-next/next.img"
     storage.WriteImage(name,words[0])
 
 @Command("reset [cold]","reset, as the reset key, or as turning it off and on",words = (0,1))

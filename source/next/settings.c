@@ -33,7 +33,7 @@
 #ifdef RUNTIME
 #define USUAL_CARD      "next.img"
 #else
-#define USUAL_CARD      "spectrum-next/next.img"
+#define USUAL_CARD      STG_ROMS "spectrum-next/next.img"
 #endif
 #define USUAL_VOLUME    (70)
 

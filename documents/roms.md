@@ -4,11 +4,11 @@ The emulator needs one, the FPGA's boot ROM. It isn't in the repository, or buil
 
 ## Where they go
 
-**`/spectrum-next/system/` on the SD card**, each as a file of its own, with the name it has below. Download them, make the two directories, and put them there. There is nothing to build or join.
+**`/systems/roms/spectrum-next/` on the SD card**, each as a file of its own, with the name it has below. Download them, make the two directories, and put them there. There is nothing to build or join.
 
 - If any is missing, or is the wrong size, the display lists it. It starts by itself when they are all there.
 - Or fetch them on the PC (below), and send them to a board that is running, even one that is waiting for them : `python3 source/scripts/control.py roms`.
-- **On the PC** the "SD card" is the `-storage` directory, so it is `spectrum-next/system/` in that. If they aren't there, `build/roms/spectrum-next/`, beside the program, is looked in. That is where `getroms.py` puts them.
+- **On the PC** the "SD card" is the `-storage` directory, so it is `systems/roms/spectrum-next/` in that. If they aren't there, `build/roms/spectrum-next/`, beside the program, is looked in. That is where `getroms.py` puts them.
 
 ## The boot ROM
 
@@ -43,7 +43,7 @@ The firmware loads the rest from the card image. They aren't in the repository. 
    python3 source/scripts/sdimage.py next.img copy cspect-next-1gb.img
    ```
 
-4. Put `next.img` in the `spectrum-next` directory of the board's SD card, beside `system`. On the PC, put it beside the program, or in the `-storage` directory.
+4. Put `next.img` in `/systems/roms/spectrum-next` on the board's SD card, beside the ROM. On the PC, put it beside the program, or in the `-storage` directory.
 
 The first time it starts, the Next shows a test picture, and tries each display mode. Press ENTER to choose the one that is showing.
 
