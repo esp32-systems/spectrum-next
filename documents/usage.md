@@ -136,7 +136,7 @@ The Next stops while it is open. The cursor keys move and change, Return chooses
 | Network | Its address, or what is wrong. It is only used for the clock |
 | Time zone | For the clock, which the board sets from the network |
 
-The settings are kept in `/spectrum-next/next.cfg` on the card, or `next.cfg` on the PC.
+The settings are kept in `/software/spectrum-next/next.cfg` on the card, or `next.cfg` on the PC.
 
 ### Joysticks and the mouse
 

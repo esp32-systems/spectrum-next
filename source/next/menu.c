@@ -99,7 +99,7 @@ static bool drawBox = true;                                                     
  */
 static void _StartAtHome(void) {
     FSOBJECTINFO info;
-    if (strcmp(directory,"/") == 0 && FSStatus("/spectrum-next",&info) >= 0 && info.isDirectory) strcpy(directory,"/spectrum-next");
+    if (strcmp(directory,"/") == 0 && FSStatus("/software/spectrum-next",&info) >= 0 && info.isDirectory) strcpy(directory,"/software/spectrum-next");
 }
 
 // *******************************************************************************************

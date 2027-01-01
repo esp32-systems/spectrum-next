@@ -26,7 +26,7 @@
 #ifdef RUNTIME
 #define FILE_NAME       "/next.cfg"
 #else
-#define FILE_NAME       "/spectrum-next/next.cfg"                                            // The rest of the card is for other things.
+#define FILE_NAME       "/software/spectrum-next/next.cfg"                          // The rest of the card is for other things.
 #endif
 #define OLD_NAME        "/specnext.cfg"                                             // What it was, until 25th December 2026
 #define FILE_SIZE       (1024)                                                      // The most that is read
@@ -123,7 +123,7 @@ bool SETSave(void) {
     for (int n = 0;n < 2;n++) size += snprintf(data + size,sizeof(data) - size,"card%d %s\n",n + 1,NXCardName(n));
     if (NXTapeName()[0] != '\0') size += snprintf(data + size,sizeof(data) - size,"tape %s\n",NXTapeName());
     #ifndef RUNTIME
-    if (STGIsAvailable()) FSCreateDirectory("/spectrum-next");
+    if (STGIsAvailable()) FSCreateDirectory("/software"),FSCreateDirectory("/software/spectrum-next");
     #endif
     int32_t h = STGIsAvailable() ? FSOpenMode(FILE_NAME,FSMODE_WRITE | FSMODE_CREATE) : -1;
     if (h < 0) return false;
