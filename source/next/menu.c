@@ -9,13 +9,13 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Print Screen opens it, over the Next's display, and the Next stops (and is silent) while
+//      Ctrl-F11 opens it, over the Next's display, and the Next stops (and is silent) while
 //      it is open.
 //
 //          Up, down                        Move
 //          Return                          Do what is chosen, or change it
 //          Left, right                     Change it
-//          Print Screen or Escape          Close it
+//          Ctrl-F11 or Escape          Close it
 //
 //      When it is closed, some keys are the Next's own function keys : F1 is a hard reset, F3 changes 50
 //      or 60Hz, F4 is a soft reset, F8 changes the Z80's speed, F9 is the NMI button and F10 is Drive.
@@ -455,7 +455,7 @@ static void _FunctionKey(uint8_t code) {
 bool MENUpdate(void) {
     while (keysOut != __atomic_load_n(&keysIn,__ATOMIC_ACQUIRE)) {
         const uint8_t code = keyQueue[keysOut++ % KEYS];
-        if (code == KEY_SYSRQ) { if (open) MENClose(); else MENOpen(); }
+        if (code == KEY_MENU) { if (open) MENClose(); else MENOpen(); }
         else if (!open) _FunctionKey(code);
         else {
             changed = true;message[0] = '\0';
@@ -478,7 +478,7 @@ bool MENKey(uint8_t code) {
     #ifdef CPU_DEBUGGER
     if (DBGIsShowing()) return false;
     #endif
-    if (!open && code != KEY_SYSRQ && !(code >= KEY_F1 && code <= KEY_F10)) return false;
+    if (!open && code != KEY_MENU && !(code >= KEY_F1 && code <= KEY_F10)) return false;
     keyQueue[keysIn % KEYS] = code;
     __atomic_store_n(&keysIn,keysIn + 1,__ATOMIC_RELEASE);
     return true;

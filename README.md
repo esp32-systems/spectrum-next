@@ -14,7 +14,7 @@ This is an emulator for the [ZX Spectrum Next](https://www.specnext.com/) : its 
 | **Sound** | Three AY or YM chips, the DACs and the beeper, in stereo. |
 | **Files** | SD card images, for NextZXOS and CP/M. `.nex`, `.sna` and `.snx` programs start from the menu without one. |
 | **Joysticks and mouse** | Two USB gamepads, as any of the Next's joystick types, and a USB mouse. |
-| **The menu** | Print Screen : resetting, NMI, programs, cards, speed, picture, joysticks. |
+| **The menu** | Ctrl-F11 : resetting, NMI, programs, cards, speed, picture, joysticks. |
 | **The debugger** | Scroll Lock, on the board and the PC : registers, code, memory, stepping and a breakpoint. |
 | **`control.py`** | Controls either from the PC : files, keys, memory, pictures, measuring. |
 

@@ -83,7 +83,7 @@ It follows core 3.02.05, the newest source found. The distribution of November 2
 - **The SD card** is an image file, not the board's card itself. The file must be smaller than 4GB.
 - **The mouse on the PC** stops at the edge of the window.
 - **Tones above 21kHz**, which can't be heard, are made as a steady level.
-- Print Screen is the emulator's menu, and Scroll Lock its debugger, so programs don't see them.
+- Ctrl-F11 is the emulator's menu, and Scroll Lock its debugger, so programs don't see them.
 
 ## Comparing with MAME
 

@@ -114,7 +114,7 @@ Programs that use the Next's WiFi use the board's Ethernet, or the PC's network,
 | F3 | 50 or 60Hz |
 | F8 | The CPU's speed |
 | F9, F10 | The NMI and Drive buttons |
-| Print Screen | The menu |
+| Ctrl-F11 | The menu |
 | Ctrl-F12 | Turbo, as fast as it will go, on or off |
 | Ctrl-Escape | Restart, as the soft reset |
 | Scroll Lock | The debugger |
@@ -166,7 +166,7 @@ A USB mouse is the Next's Kempston mouse.
 
 ## Controlling it from the PC
 
-`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
+`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. In the Windows and Linux downloads it is beside the emulator, as `control.py`, and needs Python 3. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
 
 ```
 control.py shot   save the display, as shot.png

@@ -18,7 +18,7 @@ import control
 
 PORT = 6656
 COLUMNS,ROWS = 46,27
-MENU,ENTER,ESCAPE,RIGHT,LEFT,DOWN,UP = 0x46,0x28,0x29,0x4F,0x50,0x51,0x52
+MENU,ENTER,ESCAPE,RIGHT,LEFT,DOWN,UP = 0x144,0x28,0x29,0x4F,0x50,0x51,0x52       # (Ctrl-F11 : 1 is the modifier)
 STORAGE = os.path.join(HERE,"build","menu")
 
 wrong = [ 0,0 ]
@@ -40,7 +40,7 @@ class Emulator:
     def __exit__(self,*a): self.link.Close();self.process.terminate();self.process.wait()
     def key(self,*codes):
         for c in codes:
-            self.link.Command("KEYS",0,"%02X" % c);time.sleep(0.03)
+            self.link.Command("KEYS",c >> 8,"%02X" % (c & 0xFF));time.sleep(0.03)
             self.link.Command("KEYS",0);time.sleep(0.03)
     def menu(self):
         reply = self.link.Command("MENU").split()

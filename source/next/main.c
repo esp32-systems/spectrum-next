@@ -9,7 +9,7 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Runs the Next in real time. Print Screen or F12 opens its menu. Scroll Lock stops it, in the debugger (the runtime's -debug
+//      Runs the Next in real time. Ctrl-F11 or F12 opens its menu. Scroll Lock stops it, in the debugger (the runtime's -debug
 //      starts it stopped).
 //
 //      In the runtime, these options can be given too (help.txt) :
