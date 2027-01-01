@@ -112,7 +112,7 @@ Programs that use the Next's WiFi use the board's Ethernet, or the PC's network,
 | F3 | 50 or 60Hz |
 | F8 | The CPU's speed |
 | F9, F10 | The NMI and Drive buttons |
-| Print Screen or F12 | The menu |
+| Print Screen | The menu |
 | Ctrl-F12 | Turbo, as fast as it will go, on or off |
 | Ctrl-Escape | Restart, as the soft reset |
 | Scroll Lock | The debugger |

@@ -9,7 +9,7 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Print Screen    The menu, and so is F12 alone
+//      Print Screen    The menu
 //      Ctrl-Escape     Restart
 //      Ctrl-F12        Turbo, on or off : as fast as it will go
 //
