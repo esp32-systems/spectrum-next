@@ -22,7 +22,7 @@ The Ethernet is an IP101 : MDC 31, MDIO 52, reset 51, clock 50, address 1. (Thes
 
 ## On the PC
 
-`source/runtime/source/network` has the PC's versions : `http` uses libcurl, and the network is always there.
+`source/shared/runtime/source/network` has the PC's versions : `http` uses libcurl, and the network is always there.
 
 `source/tests/network/network.py` tests it against small servers of its own.
 

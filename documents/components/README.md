@@ -1,6 +1,6 @@
 # The components
 
-Each is a directory in `source/components`, with an `include` (its interface) and a `src`. They are the same code on the board and the PC ; what differs is inside `#ifdef RUNTIME`, or has a PC version in `source/runtime/source`.
+Each is a directory in `source/components`, with an `include` (its interface) and a `src`. They are the same code on the board and the PC ; what differs is inside `#ifdef RUNTIME`, or has a PC version in `source/shared/runtime/source`.
 
 | Component | Does |
 | --- | --- |
