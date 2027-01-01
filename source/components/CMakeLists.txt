@@ -35,7 +35,7 @@ set(LIBRARY_SOURCES "")
 set(LIBRARY_INCLUDES include)
 foreach(part ${LIBRARY_PARTS})
     set(part_dir ${CMAKE_CURRENT_LIST_DIR}/${part})
-    if (NOT EXISTS ${part_dir})
+    if (NOT EXISTS ${part_dir}/src)
         set(part_dir ${SHARED_DIR}/${part})
     endif()
     if (NOT EXISTS ${part_dir})
@@ -113,3 +113,4 @@ target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wno-unused-variable -Wno-
 #       Display lines in each waiting row : fewer than the usual 8 take less internal RAM.
 #
 target_compile_definitions(${COMPONENT_LIB} PRIVATE ROW_LINES=3)
+target_compile_definitions(${COMPONENT_LIB} PUBLIC Z80N)                             # Its Z80 has the Next's instructions

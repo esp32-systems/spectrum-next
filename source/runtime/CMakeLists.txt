@@ -23,6 +23,7 @@ endif()
 
 add_compile_definitions(RUNTIME)
 add_compile_definitions(DEBUG)
+add_compile_definitions(Z80N)
 #
 #       The CPU debugger, as on the board, only if the application asks for it
 #       (CPU_DEBUGGER = 1 in its Makefile). -debug starts it stopped.
@@ -66,7 +67,7 @@ endif()
 
 include_directories(${LIBDIR}/include)
 foreach(part common display usb keyboard hid sound storage roms z80 network next control)
-    if (EXISTS ${LIBDIR}/${part})
+    if (EXISTS ${LIBDIR}/${part}/src)
         include_directories(${LIBDIR}/${part}/include)
     elseif (EXISTS ${SHARED_DIR}/${part})
         include_directories(${SHARED_DIR}/${part}/include)
@@ -122,7 +123,7 @@ file(GLOB_RECURSE SHARED_LIB
     "${SHARED_DIR}/keyboard/src/*.c"
     "${SHARED_DIR}/hid/src/*.c"
     "${SHARED_DIR}/roms/src/*.c"
-    "${LIBDIR}/z80/src/*.c"
+    "${PARTS_DIR}/z80/src/*.c"
     "${SHARED_DIR}/network/src/network.c"
     "${LIBDIR}/next/src/*.c"
     "${LIBDIR}/control/src/*.c")

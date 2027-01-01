@@ -18,7 +18,7 @@ import control
 
 PORT = 6656
 COLUMNS,ROWS = 46,27
-MENU,ENTER,ESCAPE,RIGHT,LEFT,DOWN,UP = 0x45,0x28,0x29,0x4F,0x50,0x51,0x52
+MENU,ENTER,ESCAPE,RIGHT,LEFT,DOWN,UP = 0x46,0x28,0x29,0x4F,0x50,0x51,0x52
 STORAGE = os.path.join(HERE,"build","menu")
 
 wrong = [ 0,0 ]
@@ -82,7 +82,7 @@ def main():
         check("Mouse",e.change("Mouse speed"),"1/2")
         e.go("SD card 2");e.key(ENTER)
         row,text = e.menu()
-        check("The files",[ t.strip() for t in text[2:7] ],[ "(none)","programs/","next.img","other.img","" ])
+        check("The files",[ t.strip() for t in text[2:7] ],[ "(none)","programs/","next.img","other.img","readme.txt" ])
         e.key(DOWN,DOWN,DOWN,ENTER);check("Chosen",e.go("SD card 2"),"other.img")
         e.go("Load a program");e.key(ENTER,ENTER)
         check("Only programs",[ t.strip() for t in e.menu()[1][1:5] ],[ "/programs","../","a.sna","" ])
