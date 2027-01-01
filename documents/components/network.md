@@ -1,6 +1,6 @@
 # Network
 
-`source/components/network`
+`source/shared/systems/network`
 
 `http://`, `https://` and `tcp://`, for the esp32 component. A thread does the requests, so the machine carries on meanwhile. On the board it is on core 1.
 

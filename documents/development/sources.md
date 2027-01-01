@@ -44,8 +44,8 @@ Everything else is the owner's, from `aquarius-plus` at commit `c45ee14`, except
 
 | | |
 | --- | --- |
-| `components/display/src/lt8912b.c`, `esp_lcd_lt8912b.h` | Espressif's HDMI bridge driver, Apache 2.0 (`LICENSE.lt8912b`) |
-| `components/common/src/font.c` | The debugger's and menu's font, from the Neo6502 firmware, MIT |
+| `source/shared/systems/display/src/lt8912b.c`, `esp_lcd_lt8912b.h` | Espressif's HDMI bridge driver, Apache 2.0 (`LICENSE.lt8912b`) |
+| `source/shared/systems/common/src/font.c` | The debugger's and menu's font, from the Neo6502 firmware, MIT |
 | TinyUSB, ESP-IDF, esp_codec_dev | Downloaded when building, not kept here |
 
 ## Other documents
