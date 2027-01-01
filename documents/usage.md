@@ -46,6 +46,8 @@ build/next -storage mycard
 
 | Option | Does |
 | --- | --- |
+| `<file>` | Start this file, from anywhere on the PC. It can be before or after the options |
+| `-start <file>` | Start one that is on the storage |
 | `-storage <dir>` | Where its files are : the current directory if not given |
 | `-sd <file>`, `-sd2 <file>` | The card images. The first is `next.img` if not given |
 | `-tape <file>` | Put a `.tzx` or `.tap` in the tape socket |
